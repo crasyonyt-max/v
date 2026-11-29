@@ -938,10 +938,7 @@ function AdminService.Start()
 		MessagingService:SubscribeAsync("Announce", function(packet)
 			local data = packet.Data
 			if typeof(data) == "table" and data.server ~= game.JobId and typeof(data.text) == "string" then
-				Remotes.PushAll(
-					"Announce",
-					{ text = data.text, from = data.from, global = true, ben = data.ben == true }
-				)
+				Remotes.PushAll("Announce", { text = data.text, from = data.from, global = true })
 			end
 		end)
 	end)

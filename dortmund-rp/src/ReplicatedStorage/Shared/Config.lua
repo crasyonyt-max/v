@@ -73,9 +73,6 @@ Config.FlashyEvents = true
 -- 🎄 Advent: Adventskalender app (24 doors), Weihnachtsmarkt behind the Parlament,
 -- Christmas lights in the city, snow on most December days (Shared/Advent)
 Config.Advent = "test"
--- when 0312benni makes an announcement, a big fat 🤰 shows on everyone's screen
-Config.BenUserId = 3482982410
-Config.BenEmoji = true -- public
 -- crime
 Config.CriminalSeconds = 300 -- wanted time; every new crime starts it again
 Config.JailSeconds = 120
