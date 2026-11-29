@@ -64,7 +64,7 @@ Net.On("Announce", function(payload)
 	if typeof(payload) == "table" then
 		Notify.Announce(tostring(payload.text), payload.from and tostring(payload.from) or nil)
 		if payload.ben == true then
-			Notify.BigEmoji("🫃")
+			Notify.BigEmoji("🤰")
 		end
 	end
 end)
