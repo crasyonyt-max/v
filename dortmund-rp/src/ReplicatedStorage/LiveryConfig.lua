@@ -95,7 +95,7 @@ LiveryConfig.Presets = {
 	-- Advent gift cars (24 / 25 December for tree owners)
 	WEIHNACHTEN = {
 		Colors = { Body = hex("#B3121D"), Accent = hex("#FFFFFF"), Stripe = hex("#1E7A3C") },
-		Lettering = "HO HO HOOO",
+		Lettering = "HO HO HOOO 26",
 		LetteringColor = hex("#FFFFFF"),
 		LightType = "none",
 	},

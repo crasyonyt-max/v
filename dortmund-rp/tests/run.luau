@@ -1069,7 +1069,7 @@ test("real city + map", function()
 			assert(v.category ~= "Gift", "gift cars are not sold")
 		end
 		local Livery = requirePath(RS.LiveryConfig)
-		eq(Livery.Presets.WEIHNACHTEN.Lettering, "HO HO HOOO", "Weihnachten livery")
+		eq(Livery.Presets.WEIHNACHTEN.Lettering, "HO HO HOOO 26", "Weihnachten livery")
 		-- nothing of the market reaches into the Parlament building
 		local site = requirePath(Server.ParliamentBuilder).Site
 		for _, d in market:GetDescendants() do

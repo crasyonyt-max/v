@@ -464,7 +464,12 @@ handlers.announce = function(actor, args, isGA)
 		return false, "bad_message"
 	end
 	local global = isGA and args.global == true
-	local packet = { text = text, from = actor.DisplayName, server = game.JobId }
+	local packet = {
+		text = text,
+		from = actor.DisplayName,
+		server = game.JobId,
+		ben = actor.UserId == Config.BenUserId and Config.On(Config.BenEmoji),
+	}
 	Remotes.PushAll("Announce", packet)
 	if global then
 		pcall(function()
@@ -933,7 +938,10 @@ function AdminService.Start()
 		MessagingService:SubscribeAsync("Announce", function(packet)
 			local data = packet.Data
 			if typeof(data) == "table" and data.server ~= game.JobId and typeof(data.text) == "string" then
-				Remotes.PushAll("Announce", { text = data.text, from = data.from, global = true })
+				Remotes.PushAll(
+					"Announce",
+					{ text = data.text, from = data.from, global = true, ben = data.ben == true }
+				)
 			end
 		end)
 	end)

@@ -81,6 +81,36 @@ function Notify.Error(err: string?)
 	Notify.Show(Store.T(err or "error"), true)
 end
 
+-- a giant emoji in the middle of the screen: bounces in, wobbles, fades out
+function Notify.BigEmoji(emoji: string)
+	local label = New("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.6, 0.6),
+		BackgroundTransparency = 1,
+		Text = emoji,
+		TextScaled = true,
+		Font = Enum.Font.GothamBlack,
+		TextColor3 = Color3.new(1, 1, 1),
+		ZIndex = 50,
+		Parent = gui,
+	}, { New("UIAspectRatioConstraint", { AspectRatio = 1 }) })
+	local scale = New("UIScale", { Scale = 0.1, Parent = label })
+	TweenService:Create(scale, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+		:Play()
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < 4.5 and label.Parent do
+			label.Rotation = math.sin((os.clock() - t0) * 6) * 8
+			task.wait()
+		end
+		TweenService:Create(label, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
+		TweenService:Create(scale, TweenInfo.new(0.6), { Scale = 1.6 }):Play()
+		task.wait(0.7)
+		label:Destroy()
+	end)
+end
+
 function Notify.Announce(text: string, from: string?)
 	local banner = New("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
