@@ -468,7 +468,6 @@ handlers.announce = function(actor, args, isGA)
 		text = text,
 		from = actor.DisplayName,
 		server = game.JobId,
-		ben = actor.UserId == Config.BenUserId and Config.On(Config.BenEmoji),
 	}
 	Remotes.PushAll("Announce", packet)
 	if global then
