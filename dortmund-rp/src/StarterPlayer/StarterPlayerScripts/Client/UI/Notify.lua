@@ -83,31 +83,42 @@ end
 
 -- a giant emoji in the middle of the screen: bounces in, wobbles, fades out
 function Notify.BigEmoji(emoji: string)
+	-- TextScaled stops at 100 px, so the emoji is drawn at 100 px and blown up with a
+	-- UIScale until it fills the whole screen
+	local view = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+	local full = math.max(view.X, view.Y) / 100 * 1.1
+	local holder = New("ScreenGui", {
+		Name = "BigEmoji",
+		IgnoreGuiInset = true,
+		ResetOnSpawn = false,
+		DisplayOrder = 100,
+		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
+	})
 	local label = New("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.6, 0.6),
+		Size = UDim2.fromOffset(100, 100),
 		BackgroundTransparency = 1,
 		Text = emoji,
-		TextScaled = true,
+		TextSize = 100,
+		TextScaled = false,
 		Font = Enum.Font.GothamBlack,
 		TextColor3 = Color3.new(1, 1, 1),
-		ZIndex = 50,
-		Parent = gui,
-	}, { New("UIAspectRatioConstraint", { AspectRatio = 1 }) })
+		Parent = holder,
+	})
 	local scale = New("UIScale", { Scale = 0.1, Parent = label })
-	TweenService:Create(scale, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+	TweenService:Create(scale, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = full })
 		:Play()
 	task.spawn(function()
 		local t0 = os.clock()
 		while os.clock() - t0 < 4.5 and label.Parent do
-			label.Rotation = math.sin((os.clock() - t0) * 6) * 8
+			label.Rotation = math.sin((os.clock() - t0) * 6) * 6
 			task.wait()
 		end
 		TweenService:Create(label, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
-		TweenService:Create(scale, TweenInfo.new(0.6), { Scale = 1.6 }):Play()
+		TweenService:Create(scale, TweenInfo.new(0.6), { Scale = full * 1.4 }):Play()
 		task.wait(0.7)
-		label:Destroy()
+		holder:Destroy()
 	end)
 end
 
