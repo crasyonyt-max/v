@@ -249,18 +249,29 @@ local crease = New("Frame", {
 })
 
 -- Home screen
-local home = New("Frame", {
+-- (scrolls when there are more apps than fit; icons scale with the phone's width)
+local home = New("ScrollingFrame", {
 	Name = "Home",
 	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
 	Position = UDim2.new(0, 0, 0, 30),
 	Size = UDim2.new(1, 0, 1, -60),
+	CanvasSize = UDim2.new(),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ScrollingDirection = Enum.ScrollingDirection.Y,
+	ScrollBarThickness = 3,
+	ScrollBarImageColor3 = Color3.new(1, 1, 1),
+	ScrollBarImageTransparency = 0.5,
 	Parent = screen,
 }, { Make.Padding(10) })
 local grid = New("UIGridLayout", {
-	CellSize = UDim2.new(0.25, -8, 0, 78),
-	CellPadding = UDim2.fromOffset(8, 10),
+	CellSize = UDim2.new(0.25, -6, 0, 78),
+	CellPadding = UDim2.fromOffset(6, 8),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 	Parent = home,
+}, {
+	-- width : height of a cell (icon + name), whatever the phone's width
+	New("UIAspectRatioConstraint", { Name = "CellAspect", AspectRatio = 0.78 }),
 })
 local _ = grid
 
@@ -320,14 +331,24 @@ local cutout = New("Frame", {
 	ZIndex = 12,
 	Parent = screen,
 }, { New("UICorner", { Name = "Round", CornerRadius = UDim.new(0.5, 0) }) })
-local widget = New("Frame", {
-	Name = "Widget",
-	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 14, 0, 34),
-	Size = UDim2.new(1, -28, 0, 0),
-	Visible = false,
-	Parent = screen,
-})
+local widget = New(
+	"Frame",
+	{
+		Name = "Widget",
+		BackgroundTransparency = 1,
+		Position = UDim2.new(0, 14, 0, 34),
+		Size = UDim2.new(1, -28, 0, 0),
+		Visible = false,
+		Parent = screen,
+	},
+	{
+		New("UICorner", { CornerRadius = UDim.new(0, 20) }),
+		New(
+			"UIPadding",
+			{ PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 4) }
+		),
+	}
+)
 local widgetBig = Make.Label("", 40, Color3.new(1, 1, 1), T.black, {
 	Size = UDim2.new(1, 0, 0, 52),
 	TextXAlignment = Enum.TextXAlignment.Center,
@@ -429,7 +450,21 @@ local function applyOS(): (number, number)
 	clock.Font = sys.font
 	brandLabel.Font = sys.font
 	brandLabel.Text = sys.statusRight
-	searchPill.Text = if sys.id == "androyd" then "  🔍  Goggle" else "  🔍  Suche"
+	searchPill.Text = if sys.id == "androyd"
+		then "  🔍  Goggle"
+		elseif sys.id == "youos" then "🔍 Suchen"
+		else "  🔍  Suche"
+	-- youOS: a small pill in the middle; Androyd & co: the wide search bar
+	local small = sys.id == "youos"
+	searchPill.Size = if small then UDim2.new(0.36, 0, 0, 24) else UDim2.new(1, -28, 0, 34)
+	searchPill.Position = UDim2.new(0.5, 0, 1, if small then -110 else -108)
+	searchPill.BackgroundColor3 = if small then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(235, 238, 245)
+	searchPill.BackgroundTransparency = if small then 0.75 else 0
+	searchPill.TextColor3 = if small then Color3.new(1, 1, 1) else Color3.fromRGB(60, 60, 70)
+	searchPill.TextXAlignment = if small then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+	-- the widget's card
+	widget.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+	widget.BackgroundTransparency = if sys.card then 0.55 else 1
 	-- the widget
 	local big = sys.widget == "clock" or sys.widget == "dots"
 	widgetBig.Font = if sys.widget == "dots" then Enum.Font.Arcade else sys.font
@@ -441,12 +476,12 @@ local function applyOS(): (number, number)
 	widgetSmall.TextColor3 = sys.accent or Color3.fromRGB(230, 230, 235)
 	widgetBig.Size = UDim2.new(1, 0, 0, if big then 52 else 30)
 	widgetSmall.Position = UDim2.fromOffset(0, if big then 52 else 30)
-	local wh = if sys.widget then (if big then 80 else 56) else 0
+	local wh = if sys.widget then (if big then 86 else 62) else 0
 	widget.Size = UDim2.new(1, -28, 0, wh)
 	updateWidget()
 	-- the dock (frosted panel on youOS)
 	dock.BackgroundTransparency = if sys.dockPanel then 0.78 else 1
-	local bottom = 78 + (if sys.search then 40 else 0)
+	local bottom = 78 + (if sys.search then 40 else 0) + 6
 	return wh, bottom
 end
 
@@ -491,7 +526,7 @@ local function styleBody()
 		aspect.AspectRatio = ratio
 		max.MaxSize = Vector2.new(if open then 680 else 360, 750)
 	end
-	grid.CellSize = UDim2.new(if open then 1 / 6 else 0.25, -8, 0, 78)
+	grid.CellSize = UDim2.new(if open then 1 / 6 else 0.25, -6, 0, 78)
 	crease.Visible = open and not pcMode
 	foldButton.Visible = p.foldable == true and not pcMode
 	foldButton.Text = if open then "▯ Zu" else "▭ Auf"
@@ -567,21 +602,49 @@ local function renderHome()
 				Size = if inDock then UDim2.new(0.22, 0, 1, 0) else nil,
 				Parent = if inDock then dock else home,
 			})
-			New("TextLabel", {
+			-- the icon: a square that scales with the tile (no overlapping on small phones)
+			local name = Store.T("app_" .. app.id)
+			local mono = sys ~= nil and sys.iconMono == true
+			local themed = sys ~= nil and sys.id == "androyd" -- Material-style pastel icons
+			local icon = New("TextLabel", {
 				AnchorPoint = Vector2.new(0.5, if inDock then 0.5 else 0),
-				Position = UDim2.fromScale(0.5, if inDock then 0.5 else 0),
-				Size = UDim2.fromOffset(52, 52),
-				BackgroundColor3 = if sys and sys.iconMono then Color3.fromRGB(38, 38, 40) else app.color,
-				Text = app.icon,
-				TextSize = 26,
-				Font = T.bold,
+				Position = UDim2.fromScale(0.5, if inDock then 0.5 else 0.02),
+				Size = UDim2.fromScale(if inDock then 0.84 else 0.8, if inDock then 0.84 else 0.8),
+				SizeConstraint = Enum.SizeConstraint.RelativeXX,
+				BackgroundColor3 = if mono
+					then Color3.fromRGB(30, 30, 32)
+					elseif themed then app.color:Lerp(Color3.new(1, 1, 1), 0.62)
+					else app.color,
+				-- Something OS: white dot-matrix letters instead of colourful emoji
+				Text = if mono then string.upper(string.sub(name, 1, 1)) else app.icon,
+				TextScaled = true,
+				Font = if mono then Enum.Font.Arcade else T.bold,
 				TextColor3 = Color3.new(1, 1, 1),
 				Parent = tile,
-			}, { if sys then New("UICorner", { CornerRadius = UDim.new(sys.iconRound, 0) }) else Make.Corner(14) })
+			}, {
+				if sys then New("UICorner", { CornerRadius = UDim.new(sys.iconRound, 0) }) else Make.Corner(14),
+				New("UIPadding", {
+					PaddingTop = UDim.new(0.2, 0),
+					PaddingBottom = UDim.new(0.2, 0),
+					PaddingLeft = UDim.new(0.2, 0),
+					PaddingRight = UDim.new(0.2, 0),
+				}),
+			})
+			if mono and app.id == "chatsapp" then
+				-- the one red dot Something OS is known for
+				New("Frame", {
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, 6, 0, -6),
+					Size = UDim2.fromOffset(6, 6),
+					BackgroundColor3 = Color3.fromRGB(215, 25, 32),
+					Parent = icon,
+				}, { New("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+			end
 			if not inDock then -- dock icons have no names (like on real phones)
-				Make.Label(Store.T("app_" .. app.id), 11, if sys then sys.labelColor else Color3.new(1, 1, 1), T.bold, {
-					Position = UDim2.fromOffset(0, 56),
-					Size = UDim2.new(1, 0, 0, 16),
+				Make.Label(name, 10, if sys then sys.labelColor else Color3.new(1, 1, 1), T.bold, {
+					AnchorPoint = Vector2.new(0, 1),
+					Position = UDim2.new(0, 0, 1, 0),
+					Size = UDim2.new(1, 0, 0, 14),
 					TextXAlignment = Enum.TextXAlignment.Center,
 					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextWrapped = false,

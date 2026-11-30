@@ -17,6 +17,7 @@ export type OS = {
 	clockCenter: boolean?, -- clock in the middle of the status bar
 	widget: string?, -- home screen widget: "clock" | "glance" | "dots" | "date"
 	search: boolean?, -- search pill above the dock
+	card: boolean?, -- the widget sits on a rounded, see-through card (youOS / Two UI)
 	dockPanel: boolean?, -- frosted panel behind the dock
 	bigTitle: boolean?, -- big app titles (One UI / iOS)
 	font: Enum.Font,
@@ -35,6 +36,7 @@ PhoneOS.ById = {
 		cutout = "punch",
 		statusRight = "5G ▂▄▆█ 87%",
 		widget = "date",
+		card = true,
 		bigTitle = true,
 		font = Enum.Font.GothamMedium,
 		labelColor = Color3.new(1, 1, 1),
@@ -47,6 +49,8 @@ PhoneOS.ById = {
 		cutout = "island",
 		statusRight = "▂▄▆█ 5G ▭",
 		widget = "clock",
+		card = true,
+		search = true,
 		dockPanel = true,
 		bigTitle = true,
 		font = Enum.Font.GothamBold,
