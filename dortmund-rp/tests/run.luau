@@ -1271,6 +1271,15 @@ test("real city + map", function()
 		assert(string.find(client, "Driveway = ", 1, true), "snow lies on the driveways")
 	end)
 
+	test("testing server: contacts are kept, in their own store", function()
+		local src = fs.readFile("src/ServerScriptService/Server/VoiceCallService.lua")
+		assert(string.find(src, '"_TestServerContacts"', 1, true), "own store, not the player saves")
+		assert(string.find(src, 'game:GetService("DataStoreService")', 1, true), "the real DataStore (not the sandbox)")
+		local _, saves = string.gsub(src, "saveTestContacts%(player, data%.contacts%)", "")
+		eq(saves, 2, "saved after adding and after deleting")
+		assert(string.find(src, "if not Config.Testing then", 1, true), "only on the testing server")
+	end)
+
 	print(string.format("  stores: %d walk-in shops", built))
 end)
 

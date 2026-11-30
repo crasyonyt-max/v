@@ -56,6 +56,52 @@ function VoiceCallService.CleanNumber(n: any): string?
 	return clean
 end
 
+-- Testing server: nothing is saved there, except the contacts. They get their own real
+-- store (never the game's player saves), so they are still there in the next session.
+local testContacts: DataStore? = nil
+local function testStore(): DataStore?
+	if not Config.Testing then
+		return nil
+	end
+	if not testContacts then
+		pcall(function()
+			testContacts = game:GetService("DataStoreService")
+				:GetDataStore(Config.DataStoreName .. "_TestServerContacts")
+		end)
+	end
+	return testContacts
+end
+
+local function saveTestContacts(player: Player, contacts: { [string]: string })
+	local store = testStore()
+	if not store then
+		return
+	end
+	local copy = table.clone(contacts)
+	task.spawn(function()
+		local ok, err = pcall(function()
+			(store :: DataStore):SetAsync("u_" .. player.UserId, copy)
+		end)
+		if not ok then
+			warn("[Contacts] testing server save failed: " .. tostring(err))
+		end
+	end)
+end
+
+function VoiceCallService.LoadTestContacts(player: Player, data: { [string]: any })
+	local store = testStore()
+	if not store then
+		return
+	end
+	local ok, saved = pcall(function()
+		return (store :: DataStore):GetAsync("u_" .. player.UserId)
+	end)
+	if ok and typeof(saved) == "table" then
+		data.contacts = saved
+		State.MarkDirty(player)
+	end
+end
+
 -- Voice -----------------------------------------------------------------------------------
 
 function VoiceCallService.HasVoice(p: Player): boolean
@@ -198,6 +244,12 @@ function VoiceCallService.Start()
 		return
 	end
 
+	if Config.Testing then
+		DataService.Loaded:Connect(function(player, data)
+			VoiceCallService.LoadTestContacts(player, data)
+		end)
+	end
+
 	Remotes.Handle("Contacts.Save", function(player, number: any, name: any)
 		local data = DataService.Get(player)
 		local n = VoiceCallService.CleanNumber(number)
@@ -219,6 +271,7 @@ function VoiceCallService.Start()
 		end
 		data.contacts[n] = clean
 		State.MarkDirty(player)
+		saveTestContacts(player, data.contacts)
 		return Remotes.Ok()
 	end, { rate = 6 })
 
@@ -230,6 +283,7 @@ function VoiceCallService.Start()
 		end
 		data.contacts[n] = nil
 		State.MarkDirty(player)
+		saveTestContacts(player, data.contacts)
 		return Remotes.Ok()
 	end, { rate = 6 })
 
