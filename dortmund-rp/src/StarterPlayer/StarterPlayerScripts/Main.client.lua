@@ -4,6 +4,7 @@ local Client = script.Parent:WaitForChild("Client")
 
 local Net = require(Client.Net)
 local Store = require(Client.Store)
+require(Client.Controllers.Lockdown) -- 🔒 first, so a lockdown screen is up right away
 local Notify = require(Client.UI.Notify)
 local HUD = require(Client.UI.HUD)
 local Phone = require(Client.Phone.Phone)

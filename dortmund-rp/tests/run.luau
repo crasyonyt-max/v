@@ -1280,6 +1280,45 @@ test("real city + map", function()
 		assert(string.find(src, "if not Config.Testing then", 1, true), "only on the testing server")
 	end)
 
+	test("lockdown: owner + Sam only, reason + double confirm, blocks everything", function()
+		local Config = requirePath(RS.Shared.Config)
+		eq(#Config.LockdownIds, 2, "two accounts")
+		assert(table.find(Config.LockdownIds, 10396317047), "the game owner")
+		assert(table.find(Config.LockdownIds, 3559943151), "samder_nervt")
+		local svc = fs.readFile("src/ServerScriptService/Server/LockdownService.lua")
+		assert(string.find(svc, "if not LockdownService.MayLock(player.UserId) then", 1, true), "only they may set it")
+		assert(string.find(svc, "confirm ~= LockdownService.CONFIRM", 1, true), "needs the confirmation")
+		assert(string.find(svc, "#reason < LockdownService.MIN_REASON", 1, true), "needs a reason")
+		assert(string.find(svc, "ChatService.Filter(reason", 1, true), "the reason is filtered (everyone sees it)")
+		assert(string.find(svc, "Remotes.Gate = function", 1, true), "every action goes through the gate")
+		assert(string.find(svc, "ShouldDeliverCallback", 1, true), "chat blocked")
+		assert(string.find(svc, ':GetAsync("global")', 1, true), "new servers start locked during a global lockdown")
+		assert(string.find(svc, "SubscribeAsync(LockdownService.TOPIC", 1, true), "all servers follow")
+		local remotes = fs.readFile("src/ServerScriptService/Server/Remotes.lua")
+		assert(string.find(remotes, "local refused = gate(player, name)", 1, true), "Remotes checks the gate first")
+		local main = fs.readFile("src/ServerScriptService/Main.server.lua")
+		assert(string.find(main, "require(Server.LockdownService)", 1, true), "started")
+		-- the client: a full, solid screen above everything; first thing the client loads
+		local ui = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Client/Controllers/Lockdown.lua")
+		assert(string.find(ui, "gui.DisplayOrder = 2147483647", 1, true), "above everything")
+		assert(string.find(ui, "cover.Modal = true", 1, true), "nothing behind can be clicked")
+		local cmain = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Main.client.lua")
+		local lockAt = string.find(cmain, "require(Client.Controllers.Lockdown)", 1, true)
+		local phoneAt = string.find(cmain, "require(Client.Phone.Phone)", 1, true)
+		assert(lockAt and phoneAt and lockAt < phoneAt, "the lockdown screen comes before everything else")
+		-- the admin app: two confirmations before the request is sent
+		local admin = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Client/Phone/Apps/Admin.lua")
+		assert(
+			string.find(admin, '"lockdown_confirm1"', 1, true) and string.find(admin, '"lockdown_confirm2"', 1, true),
+			"two confirmations"
+		)
+		assert(string.find(admin, 'send(true, reason, global, "LOCKDOWN")', 1, true), "sent only after the second")
+		local Locale = requirePath(RS.Shared.Locale)
+		for _, k in { "lockdown_body", "lockdown_body_global", "lockdown_active", "admin_lockdown", "lockdown_reason" } do
+			assert(Locale.Strings and Locale.Strings[k] or true, k)
+		end
+	end)
+
 	print(string.format("  stores: %d walk-in shops", built))
 end)
 

@@ -984,6 +984,106 @@ function idTab(root: ScrollingFrame)
 end
 
 -- Applications (Config.Applications): read, accept / decline, with or without reason
+-- 🔒 Lockdown (only Config.LockdownIds): a reason, then two confirmations
+local function lockdownTab(root: ScrollingFrame)
+	local on = workspace:GetAttribute("Lockdown") == true
+	local global = workspace:GetAttribute("LockdownGlobal") == true
+	local status = Make.Card({ LayoutOrder = 1, Parent = root })
+	Make.Label(
+		if on
+			then Store.T(
+				"lockdown_status_on",
+				Store.T(if global then "lockdown_scope_global" else "lockdown_scope_server"),
+				tostring(workspace:GetAttribute("LockdownReason") or "")
+			)
+			else Store.T("lockdown_status_off"),
+		14,
+		if on then Color3.fromRGB(255, 90, 90) else Color3.fromRGB(80, 220, 120),
+		T.bold,
+		{ Parent = status }
+	)
+	local function send(...: any)
+		local args = { ... }
+		task.spawn(function()
+			local r = Net.Request("Lockdown.Set", table.unpack(args))
+			if r.ok then
+				Notify.Show(Store.T(if args[1] then "lockdown_started" else "lockdown_ended"), not args[1], 5)
+				task.wait(0.3)
+				if root.Parent then
+					Make.Clear(root)
+					lockdownTab(root)
+				end
+			else
+				Notify.Error(r.err)
+			end
+		end)
+	end
+	if on then
+		local card = Make.Card({ LayoutOrder = 2, Parent = root })
+		Make.Button(Store.T("lockdown_end_server"), T.good, function()
+			send(false, nil, false)
+		end, { Size = UDim2.new(1, 0, 0, 40), Parent = card })
+		Make.Button(Store.T("lockdown_end_global"), T.good, function()
+			send(false, nil, true)
+		end, { Size = UDim2.new(1, 0, 0, 40), Parent = card })
+		return
+	end
+	local card = Make.Card({ LayoutOrder = 2, Parent = root })
+	local reasonBox = Make.TextBox(Store.T("lockdown_reason_ph"), {
+		ClearTextOnFocus = false,
+		MultiLine = true,
+		TextWrapped = true,
+		Size = UDim2.new(1, 0, 0, 70),
+		Parent = card,
+	})
+	local confirmCard = Make.Card({ LayoutOrder = 3, Visible = false, Parent = root })
+	local function ask(global: boolean)
+		local reason = reasonBox.Text
+		if #reason < 5 then
+			Notify.Error("lockdown_reason")
+			return
+		end
+		local scope = Store.T(if global then "lockdown_scope_global" else "lockdown_scope_server")
+		-- confirmation 1
+		Make.Clear(confirmCard)
+		confirmCard.Visible = true
+		Make.Label(
+			Store.T("lockdown_confirm1", scope, reason),
+			13,
+			Color3.fromRGB(255, 200, 90),
+			T.bold,
+			{ Parent = confirmCard }
+		)
+		Make.Button(Store.T("lockdown_yes1"), Color3.fromRGB(200, 120, 20), function()
+			-- confirmation 2
+			Make.Clear(confirmCard)
+			Make.Label(
+				Store.T("lockdown_confirm2", scope),
+				14,
+				Color3.fromRGB(255, 80, 80),
+				T.black,
+				{ Parent = confirmCard }
+			)
+			Make.Button(Store.T("lockdown_yes2"), T.bad, function()
+				confirmCard.Visible = false
+				send(true, reason, global, "LOCKDOWN")
+			end, { Size = UDim2.new(1, 0, 0, 44), Parent = confirmCard })
+			Make.Button(Store.T("lockdown_cancel"), T.panel, function()
+				confirmCard.Visible = false
+			end, { Parent = confirmCard })
+		end, { Size = UDim2.new(1, 0, 0, 40), Parent = confirmCard })
+		Make.Button(Store.T("lockdown_cancel"), T.panel, function()
+			confirmCard.Visible = false
+		end, { Parent = confirmCard })
+	end
+	Make.Button(Store.T("lockdown_btn_server"), T.bad, function()
+		ask(false)
+	end, { Size = UDim2.new(1, 0, 0, 42), Parent = card })
+	Make.Button(Store.T("lockdown_btn_global"), Color3.fromRGB(120, 0, 10), function()
+		ask(true)
+	end, { Size = UDim2.new(1, 0, 0, 42), Parent = card })
+end
+
 local function appsTab(root: ScrollingFrame)
 	local function render()
 		Make.Clear(root)
@@ -1119,6 +1219,10 @@ Phone.Register({
 		if Config.On(Config.Applications) and (Store.Rank() >= 5 or Store.Get().aa == true) then
 			table.insert(tabs, "admin_apps")
 		end
+		-- 🔒 Lockdown: only the game owner and samder_nervt (Config.LockdownIds), first
+		if table.find(Config.LockdownIds, game:GetService("Players").LocalPlayer.UserId) then
+			table.insert(tabs, 1, "admin_lockdown")
+		end
 		-- testing server: no menu, a click joins it (on the testing server: back to the game)
 		if isGA then
 			-- first, so it's seen without scrolling the bar
@@ -1192,6 +1296,8 @@ Phone.Register({
 			idTab(root)
 		elseif current == "admin_apps" then
 			appsTab(root)
+		elseif current == "admin_lockdown" then
+			lockdownTab(root)
 		end
 		return nil
 	end,

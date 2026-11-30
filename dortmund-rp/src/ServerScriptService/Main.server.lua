@@ -46,6 +46,7 @@ end
 
 local services = {
 	require(Server.GameLog),
+	require(Server.LockdownService), -- 🔒 first: the gate stands before anything else
 	require(Server.WorldService),
 	require(Server.EconomyService),
 	require(Server.PurchaseService),

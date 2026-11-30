@@ -34,6 +34,10 @@ type Handler = {
 local handlers: { [string]: Handler } = {}
 local buckets: { [Player]: { [string]: { count: number, reset: number } } } = {}
 
+-- 🔒 Lockdown (LockdownService): when set, every request goes through this first; a
+-- returned error key refuses it.
+Remotes.Gate = nil :: ((Player, string) -> string?)?
+
 -- Set by Main once DataService exists (avoids a require cycle).
 Remotes.IsReady = function(_player: Player): boolean
 	return true
@@ -81,6 +85,13 @@ request.OnServerInvoke = function(player: Player, name: any, ...: any)
 	local h = handlers[name]
 	if not h then
 		return Remotes.Fail("bad_request")
+	end
+	local gate = Remotes.Gate
+	if gate then
+		local refused = gate(player, name)
+		if refused then
+			return Remotes.Fail(refused)
+		end
 	end
 	if not allowed(player, name, h.rate) then
 		return Remotes.Fail("too_fast")

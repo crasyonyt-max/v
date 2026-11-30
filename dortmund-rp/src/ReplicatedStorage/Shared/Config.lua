@@ -75,6 +75,12 @@ Config.FlashyEvents = true
 Config.Advent = "test"
 -- ❄️ snow lies on the map while it snows; Streudienst NPC trucks clear the roads
 Config.SnowCover = "test"
+-- 🔒 LOCKDOWN: only these accounts can lock the game down (this server or all servers),
+-- from the Admin app (reason + two confirmations). Game owner + samder_nervt.
+Config.LockdownIds = {
+	10396317047, -- game owner
+	3559943151, -- samder_nervt
+}
 -- 🎟️ Codes tab in the Settings app (the codes are only on the server: CodeService)
 Config.Codes = "test"
 -- crime

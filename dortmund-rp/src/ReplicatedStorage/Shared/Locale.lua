@@ -316,6 +316,54 @@ local S: { [string]: { de: string, en: string } } = {
 	apply_decline = { de = "Ablehnen", en = "Decline" },
 	apply_decline_reason = { de = "Ablehnen + Grund", en = "Decline + reason" },
 	event_start_big = { de = "EVENT GESTARTET!", en = "EVENT STARTED!" },
+	-- 🔒 Lockdown
+	admin_lockdown = { de = "🔒 Lockdown", en = "🔒 Lockdown" },
+	lockdown_active = { de = "🔒 Das Spiel ist gerade im Lockdown.", en = "🔒 The game is in lockdown right now." },
+	lockdown_body = {
+		de = "Dieser Server wurde von unserem Team vorübergehend komplett gesperrt, um euch zu schützen. Bitte bleib ruhig – sobald alles sicher ist, geht es hier weiter.",
+		en = "Our team has temporarily locked this server completely to protect you. Please stay calm – as soon as everything is safe, the game continues here.",
+	},
+	lockdown_body_global = {
+		de = "Emergency Dortmund wurde von unserem Team auf ALLEN Servern vorübergehend komplett gesperrt, um euch zu schützen. Bitte bleib ruhig – sobald alles sicher ist, geht es weiter.",
+		en = "Our team has temporarily locked Emergency Dortmund completely on ALL servers to protect you. Please stay calm – as soon as everything is safe, the game continues.",
+	},
+	lockdown_reason_title = { de = "GRUND", en = "REASON" },
+	lockdown_footer = {
+		de = "Du kannst das Spiel verlassen oder hier warten. Bitte melde verdächtige Spieler über Roblox (Spieler melden).",
+		en = "You can leave the game or wait here. Please report suspicious players through Roblox (Report Abuse).",
+	},
+	lockdown_bar = { de = "🔒 LOCKDOWN (dieser Server) – %s", en = "🔒 LOCKDOWN (this server) – %s" },
+	lockdown_bar_global = { de = "🌍 GLOBALER LOCKDOWN – %s", en = "🌍 GLOBAL LOCKDOWN – %s" },
+	lockdown_reason = {
+		de = "Bitte gib einen Grund ein (mindestens 5 Zeichen).",
+		en = "Please enter a reason (at least 5 characters).",
+	},
+	lockdown_confirm = { de = "Bitte zweimal bestätigen.", en = "Please confirm twice." },
+	lockdown_status_off = { de = "✅ Kein Lockdown.", en = "✅ No lockdown." },
+	lockdown_status_on = {
+		de = "🔒 LOCKDOWN AKTIV (%s) – Grund: %s",
+		en = "🔒 LOCKDOWN ACTIVE (%s) – reason: %s",
+	},
+	lockdown_scope_server = { de = "dieser Server", en = "this server" },
+	lockdown_scope_global = { de = "alle Server", en = "all servers" },
+	lockdown_reason_ph = { de = "Grund (wird allen Spielern angezeigt)", en = "Reason (shown to all players)" },
+	lockdown_btn_server = { de = "🔒 Lockdown: dieser Server", en = "🔒 Lockdown: this server" },
+	lockdown_btn_global = { de = "🌍 GLOBALER Lockdown: alle Server", en = "🌍 GLOBAL lockdown: all servers" },
+	lockdown_confirm1 = {
+		de = "1/2 – Wirklich Lockdown für %s starten? Grund: %s",
+		en = "1/2 – Really start the lockdown for %s? Reason: %s",
+	},
+	lockdown_confirm2 = {
+		de = "2/2 – LETZTE BESTÄTIGUNG: Alle Spieler (%s) werden sofort gesperrt.",
+		en = "2/2 – LAST CONFIRMATION: all players (%s) are locked at once.",
+	},
+	lockdown_yes1 = { de = "Ja, weiter", en = "Yes, continue" },
+	lockdown_yes2 = { de = "JA, LOCKDOWN STARTEN", en = "YES, START THE LOCKDOWN" },
+	lockdown_cancel = { de = "Abbrechen", en = "Cancel" },
+	lockdown_end_server = { de = "🔓 Lockdown beenden (dieser Server)", en = "🔓 End the lockdown (this server)" },
+	lockdown_end_global = { de = "🔓 Lockdown beenden (alle Server)", en = "🔓 End the lockdown (all servers)" },
+	lockdown_started = { de = "🔒 Lockdown gestartet.", en = "🔒 Lockdown started." },
+	lockdown_ended = { de = "🔓 Lockdown beendet.", en = "🔓 Lockdown ended." },
 	-- Streusalz
 	ice_warning = {
 		de = "⚠️ Glatteis! Langsam fahren und früh bremsen.",
