@@ -34,7 +34,41 @@ export type Record = {
 	members: { [string]: { role: string, name: string } }, -- [userId] = role
 	furniture: { { id: string, x: number, y: number, z: number, r: number, by: number? } },
 	bought: number,
+	-- 🏡 several houses (Config.MultiHouse): every owned type; the furniture of the
+	-- houses that aren't built right now waits in here (the built one uses `furniture`)
+	houses: { [string]: { bought: number, furniture: { any }? } }?,
 }
+
+-- the owned house types (older records only know `type`)
+function HouseService.Owned(record: Record): { [string]: { bought: number, furniture: { any }? } }
+	if typeof(record.houses) ~= "table" then
+		record.houses = { [record.type] = { bought = record.bought or os.time() } }
+	end
+	return record.houses :: any
+end
+
+function HouseService.Owns(ownerId: number, typeId: string): boolean
+	local r = HouseService.Load(ownerId)
+	return r ~= nil and (r.type == typeId or (typeof(r.houses) == "table" and (r.houses :: any)[typeId] ~= nil))
+end
+
+-- moves the furniture between the houses: the built one's goes back into its own entry,
+-- the new one's comes out of its entry
+function HouseService.SwitchRecord(r: Record, typeId: string): boolean
+	local owned = HouseService.Owned(r)
+	if not owned[typeId] then
+		return false
+	end
+	if r.type == typeId then
+		return true
+	end
+	owned[r.type] = owned[r.type] or { bought = os.time() }
+	owned[r.type].furniture = r.furniture
+	r.furniture = owned[typeId].furniture or {}
+	owned[typeId].furniture = nil
+	r.type = typeId
+	return true
+end
 
 type Plot = {
 	index: number,
@@ -591,6 +625,17 @@ local function view(record: Record, viewer: number): { [string]: any }
 		furniture = #record.furniture,
 		plot = plot and plot.index,
 		position = plot and plot.built and plot.built.outside.Position,
+		houses = (function()
+			local list = {}
+			if typeof(record.houses) == "table" then
+				for t in record.houses :: any do
+					table.insert(list, t)
+				end
+			else
+				table.insert(list, record.type)
+			end
+			return list
+		end)(),
 	}
 end
 
@@ -628,11 +673,29 @@ function HouseService.Start()
 		if not Interaction.IsNear(player, "Shop", 25, "UI", "Makler") then
 			return Remotes.Fail("too_far")
 		end
-		if HouseService.Load(player.UserId) then
+		local multi = Config.On(Config.MultiHouse)
+		local existing = HouseService.Load(player.UserId)
+		if existing and not multi then
 			return Remotes.Fail("house_have_one")
+		end
+		if def.hidden then
+			return Remotes.Fail("bad_item") -- code rewards are never sold
+		end
+		if existing and HouseService.Owns(player.UserId, def.id) then
+			return Remotes.Fail("house_have_type")
 		end
 		if not Economy.TrySpend(player, def.price, "Haus: " .. def.name) then
 			return Remotes.Fail("no_money")
+		end
+		if existing then
+			-- 🏡 one more house: it is built right away instead of the old one
+			local ok = HouseService.AddAndSwitch(player, def.id)
+			if not ok then
+				Economy.Add(player, def.price, "Rückerstattung Haus")
+				return Remotes.Fail("error")
+			end
+			GameLog.Add("money", player, ("bought house %s for %d € (another house)"):format(def.id, def.price))
+			return Remotes.Ok({})
 		end
 		local record: Record = {
 			owner = player.UserId,
@@ -663,8 +726,19 @@ function HouseService.Start()
 		if not def then
 			return "bad_item"
 		end
-		if HouseService.Load(player.UserId) then
-			return "house_have_one"
+		local existing = HouseService.Load(player.UserId)
+		if existing then
+			if not Config.On(Config.MultiHouse) then
+				return "house_have_one"
+			end
+			if HouseService.Owns(player.UserId, typeId) then
+				return "house_have_type"
+			end
+			if not HouseService.AddAndSwitch(player, typeId) then
+				return "error"
+			end
+			GameLog.Add("money", player, "free house " .. def.id .. " (code, another house)")
+			return nil
 		end
 		local record: Record = {
 			owner = player.UserId,
@@ -688,6 +762,63 @@ function HouseService.Start()
 		return nil
 	end
 
+	-- builds the house of `typeId` instead of the one standing now (owner on this server)
+	local function rebuild(ownerId: number, r: Record)
+		despawn(ownerId)
+		local plot = spawnHouse(r)
+		if plot and r.plot ~= plot.index then
+			HouseService.Edit(ownerId, function(x)
+				x.plot = plot.index
+			end)
+		end
+	end
+
+	-- 🏡 adds a house type to the owner's houses and switches to it
+	function HouseService.AddAndSwitch(player: Player, typeId: string): boolean
+		local r = HouseService.Edit(player.UserId, function(x)
+			local owned = HouseService.Owned(x)
+			if not owned[typeId] then
+				owned[typeId] = { bought = os.time(), furniture = {} }
+			end
+			HouseService.SwitchRecord(x, typeId)
+		end)
+		if not r then
+			return false
+		end
+		rebuild(player.UserId, r)
+		return true
+	end
+
+	-- 🏡 switch which of your houses stands in the Wohngebiet (at the Immobilienmakler)
+	Remotes.Handle("House.Switch", function(player, typeId: any)
+		if not Config.On(Config.MultiHouse) then
+			return Remotes.Fail("bad_request")
+		end
+		if typeof(typeId) ~= "string" or not Houses.ById[typeId] then
+			return Remotes.Fail("bad_item")
+		end
+		if not Interaction.IsNear(player, "Shop", 25, "UI", "Makler") then
+			return Remotes.Fail("too_far")
+		end
+		local current = HouseService.Load(player.UserId)
+		if not current or not HouseService.Owns(player.UserId, typeId) then
+			return Remotes.Fail("house_none")
+		end
+		if current.type == typeId then
+			return Remotes.Ok({})
+		end
+		local switched = false
+		local r = HouseService.Edit(player.UserId, function(x)
+			switched = HouseService.SwitchRecord(x, typeId)
+		end)
+		if not r or not switched then
+			return Remotes.Fail("error")
+		end
+		rebuild(player.UserId, r)
+		GameLog.Add("admin", player, "switched house to " .. typeId)
+		return Remotes.Ok({})
+	end, { rate = 3 })
+
 	Remotes.Handle("House.Sell", function(player)
 		local record = HouseService.Load(player.UserId)
 		local data = DataService.Get(player)
@@ -700,6 +831,42 @@ function HouseService.Start()
 		data.furniture = data.furniture or {}
 		for _, f in record.furniture do
 			data.furniture[f.id] = (data.furniture[f.id] or 0) + 1
+		end
+		-- 🏡 several houses: only the one standing now is sold, the next one is built
+		if Config.On(Config.MultiHouse) then
+			local owned = HouseService.Owned(record)
+			local nextType: string? = nil
+			for t in owned do
+				if t ~= record.type and Houses.ById[t] then
+					nextType = t
+					break
+				end
+			end
+			if nextType then
+				local soldType = record.type
+				local r = HouseService.Edit(player.UserId, function(x)
+					local o = HouseService.Owned(x)
+					o[soldType] = nil
+					x.type = nextType :: string
+					x.furniture = (o[nextType :: string] and o[nextType :: string].furniture) or {}
+					if o[nextType :: string] then
+						o[nextType :: string].furniture = nil
+					end
+				end)
+				if not r then
+					return Remotes.Fail("error")
+				end
+				rebuild(player.UserId, r)
+				if refund > 0 then
+					Economy.Add(player, refund, "Hausverkauf: " .. (def and def.name or ""))
+				end
+				GameLog.Add(
+					"money",
+					player,
+					("sold house %s for %d € (keeps %s)"):format(soldType, refund, nextType :: string)
+				)
+				return Remotes.Ok({ refund = refund })
+			end
 		end
 		for id in record.members do
 			task.spawn(setLink, tonumber(id) :: number, player.UserId, false)

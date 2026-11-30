@@ -112,8 +112,15 @@ function CodeService.Start()
 		if HouseService and not HouseService.GiveFree then
 			return Remotes.Fail("error") -- houses are off: keep the code for later
 		end
-		if HouseService and HouseService.Load(player.UserId) then
-			return Remotes.Fail("code_house_have")
+		if HouseService and c.house then
+			if Config.On(Config.MultiHouse) then
+				-- several houses: only refused when you already own this one
+				if HouseService.Owns(player.UserId, c.house) then
+					return Remotes.Fail("house_have_type")
+				end
+			elseif HouseService.Load(player.UserId) then
+				return Remotes.Fail("code_house_have")
+			end
 		end
 		local claim = CodeService.Claim(player.UserId, c.code)
 		if claim == "used" then

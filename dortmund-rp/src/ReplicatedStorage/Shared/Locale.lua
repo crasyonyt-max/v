@@ -390,6 +390,16 @@ local S: { [string]: { de: string, en: string } } = {
 		de = "Diesen Code gibt es nicht (oder er ist abgelaufen).",
 		en = "This code doesn't exist (or has expired).",
 	},
+	house_have_type = { de = "Dieses Haus hast du schon.", en = "You already own this house." },
+	house_mine_title = { de = "🏡 Deine Häuser", en = "🏡 Your houses" },
+	house_mine_info = {
+		de = "Es steht immer nur eins im Wohngebiet. Die Möbel bleiben in ihrem Haus – nimm sie raus (Lager), um sie woanders hinzustellen.",
+		en = "Only one stands in the housing area at a time. Furniture stays in its house – take it out (storage) to place it somewhere else.",
+	},
+	house_active = { de = "✅ Steht gerade", en = "✅ Standing now" },
+	house_switch = { de = "Wechseln", en = "Switch" },
+	house_switched = { de = "🏡 Haus gewechselt!", en = "🏡 House switched!" },
+	house_owned = { de = "Gehört dir", en = "Owned" },
 	code_house_have = {
 		de = "Du hast schon ein Haus. Verkauf es erst, dann kannst du diesen Code einlösen.",
 		en = "You already have a house. Sell it first, then you can redeem this code.",

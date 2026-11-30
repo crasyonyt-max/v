@@ -581,6 +581,51 @@ renderers.Makler = function()
 	title.Text = "🏡 Immobilienmakler"
 	Make.Clear(tabBar)
 	Make.Label(Store.T("house_makler_info"), 12, T.sub, T.font, { Parent = body })
+	-- 🏡 several houses (testing server first): your houses, switch which one stands
+	if Config.On(Config.MultiHouse) then
+		local card = Make.Card({ Parent = body })
+		Make.Label(Store.T("house_mine_title"), 14, T.text, T.bold, { Parent = card })
+		Make.Label(Store.T("house_mine_info"), 11, T.sub, T.font, { Parent = card })
+		task.spawn(function()
+			local mine = Net.Request("House.Mine")
+			local own = mine.ok and mine.own
+			if not card.Parent then
+				return
+			end
+			if not own then
+				Make.Label(Store.T("house_none"), 12, T.sub, T.font, { Parent = card })
+				return
+			end
+			for _, t in own.houses or { own.type } do
+				local def = Houses.ById[t]
+				if def then
+					local active = t == own.type
+					Make.Button(
+						"🏡 "
+							.. def.name
+							.. "  ·  "
+							.. (if active then Store.T("house_active") else Store.T("house_switch")),
+						if active then T.good else T.accent,
+						function()
+							if active then
+								return
+							end
+							task.spawn(function()
+								local r = Net.Request("House.Switch", t)
+								if r.ok then
+									Notify.Show(Store.T("house_switched"), false, 4)
+									Shops.Refresh()
+								else
+									Notify.Error(r.err)
+								end
+							end)
+						end,
+						{ Size = UDim2.new(1, 0, 0, 36), Parent = card }
+					)
+				end
+			end
+		end)
+	end
 	local g = grid()
 	local i = 0
 	for _, h in Houses.List do

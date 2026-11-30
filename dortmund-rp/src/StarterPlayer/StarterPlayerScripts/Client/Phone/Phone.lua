@@ -331,24 +331,17 @@ local cutout = New("Frame", {
 	ZIndex = 12,
 	Parent = screen,
 }, { New("UICorner", { Name = "Round", CornerRadius = UDim.new(0.5, 0) }) })
-local widget = New(
-	"Frame",
-	{
-		Name = "Widget",
-		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 14, 0, 34),
-		Size = UDim2.new(1, -28, 0, 0),
-		Visible = false,
-		Parent = screen,
-	},
-	{
-		New("UICorner", { CornerRadius = UDim.new(0, 20) }),
-		New(
-			"UIPadding",
-			{ PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 4) }
-		),
-	}
-)
+local widget = New("Frame", {
+	Name = "Widget",
+	BackgroundTransparency = 1,
+	Position = UDim2.new(0, 14, 0, 34),
+	Size = UDim2.new(1, -28, 0, 0),
+	Visible = false,
+	Parent = screen,
+}, {
+	New("UICorner", { CornerRadius = UDim.new(0, 20) }),
+	New("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 4) }),
+})
 local widgetBig = Make.Label("", 40, Color3.new(1, 1, 1), T.black, {
 	Size = UDim2.new(1, 0, 0, 52),
 	TextXAlignment = Enum.TextXAlignment.Center,

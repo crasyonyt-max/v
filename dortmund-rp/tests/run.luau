@@ -2811,6 +2811,29 @@ test("mall, underground garages and plate service", function()
 		end,
 	}
 	local HouseSvc = requirePath(Server.HouseService)
+	-- 🏡 several houses: switching keeps every house's furniture in that house
+	do
+		local r = {
+			owner = 1,
+			ownerName = "A",
+			type = "reihenhaus",
+			members = {},
+			furniture = { { id = "sofa" }, { id = "bed" } },
+			bought = 1,
+		} :: any
+		local owned = HouseSvc.Owned(r)
+		assert(owned.reihenhaus, "an old record knows its one house")
+		eq(HouseSvc.SwitchRecord(r, "bungalow"), false, "can't switch to a house you don't own")
+		owned.bungalow = { bought = 2, furniture = { { id = "lamp" } } }
+		eq(HouseSvc.SwitchRecord(r, "bungalow"), true, "switched")
+		eq(r.type, "bungalow", "the bungalow stands now")
+		eq(#r.furniture, 1, "with its own furniture (the lamp)")
+		eq(#owned.reihenhaus.furniture, 2, "the sofa and the bed wait in the Reihenhaus")
+		HouseSvc.SwitchRecord(r, "reihenhaus")
+		eq(#r.furniture, 2, "back: sofa and bed are there again")
+		eq(#owned.bungalow.furniture, 1, "the lamp stays in the bungalow")
+		eq(owned.reihenhaus.furniture, nil, "nothing counted twice")
+	end
 	fakeServices.Players = realPlayers
 	local FurnitureSvc = requirePath(Server.FurnitureService)
 	for _, name in { "EconomyService", "State" } do

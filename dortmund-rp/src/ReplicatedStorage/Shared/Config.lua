@@ -83,6 +83,9 @@ Config.LockdownIds = {
 }
 -- 📱 parody phone operating systems: Two UI, youOS, SuperOS, Androyd, Something OS ...
 Config.PhoneOS = "test"
+-- 🏡 several houses per player: only one is built, switch at the Immobilienmakler;
+-- furniture stays in its house
+Config.MultiHouse = "test"
 -- 🎟️ Codes tab in the Settings app (the codes are only on the server: CodeService)
 Config.Codes = "test"
 -- crime
