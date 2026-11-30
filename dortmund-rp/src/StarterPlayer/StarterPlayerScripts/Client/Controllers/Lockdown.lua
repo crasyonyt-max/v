@@ -1,7 +1,8 @@
 --!strict
 -- 🔒 LOCKDOWN on the client (LockdownService): while the workspace attribute "Lockdown"
 -- is set, everybody sees a full, solid screen with the warning and the reason. Nothing
--- of the world behind it can be seen and nothing can be clicked. The lockdown accounts
+-- of the world behind it can be seen and nothing behind it can be clicked. The 📱 phone
+-- stays usable above it (button on the screen). The lockdown accounts
 -- (Config.LockdownIds) see a red bar instead, so they can still use the phone.
 
 local Players = game:GetService("Players")
@@ -21,7 +22,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "Lockdown"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
-gui.DisplayOrder = 2147483647 -- above everything
+gui.DisplayOrder = 19 -- above the HUD and the world, BELOW the phone (20+): it stays usable
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Enabled = false
 gui.Parent = me:WaitForChild("PlayerGui")
@@ -86,6 +87,26 @@ local body = label(2, "", 18, Color3.fromRGB(235, 235, 235), Enum.Font.GothamMed
 local reasonTitle = label(3, "", 15, Color3.fromRGB(255, 190, 90), Enum.Font.GothamBold, 22)
 local reason = label(4, "", 20, Color3.new(1, 1, 1), Enum.Font.GothamBold, 90)
 local footer = label(5, "", 14, Color3.fromRGB(160, 160, 165), Enum.Font.Gotham, 50)
+
+-- 📱 the phone still works
+local phoneButton = Instance.new("TextButton")
+phoneButton.LayoutOrder = 6
+phoneButton.Size = UDim2.fromOffset(220, 48)
+phoneButton.BackgroundColor3 = Color3.fromRGB(40, 110, 220)
+phoneButton.TextColor3 = Color3.new(1, 1, 1)
+phoneButton.Font = Enum.Font.GothamBold
+phoneButton.TextSize = 18
+phoneButton.Text = "📱 Handy"
+phoneButton.Parent = box
+local pc = Instance.new("UICorner")
+pc.CornerRadius = UDim.new(0, 10)
+pc.Parent = phoneButton
+phoneButton.Activated:Connect(function()
+	local ok, Phone = pcall(require, script.Parent.Parent.Phone.Phone)
+	if ok and Phone then
+		(Phone :: any).Open()
+	end
+end)
 
 -- the bar for the lockdown accounts
 local bar = Instance.new("TextLabel")

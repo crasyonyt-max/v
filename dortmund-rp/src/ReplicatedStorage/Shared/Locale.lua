@@ -329,8 +329,8 @@ local S: { [string]: { de: string, en: string } } = {
 	},
 	lockdown_reason_title = { de = "GRUND", en = "REASON" },
 	lockdown_footer = {
-		de = "Du kannst das Spiel verlassen oder hier warten. Bitte melde verdächtige Spieler über Roblox (Spieler melden).",
-		en = "You can leave the game or wait here. Please report suspicious players through Roblox (Report Abuse).",
+		de = "Dein Handy funktioniert weiter. Du kannst das Spiel verlassen oder hier warten. Bitte melde verdächtige Spieler über Roblox (Spieler melden).",
+		en = "Your phone still works. You can leave the game or wait here. Please report suspicious players through Roblox (Report Abuse).",
 	},
 	lockdown_bar = { de = "🔒 LOCKDOWN (dieser Server) – %s", en = "🔒 LOCKDOWN (this server) – %s" },
 	lockdown_bar_global = { de = "🌍 GLOBALER LOCKDOWN – %s", en = "🌍 GLOBAL LOCKDOWN – %s" },

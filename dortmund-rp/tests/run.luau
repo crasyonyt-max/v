@@ -1291,6 +1291,31 @@ test("real city + map", function()
 		assert(string.find(svc, "#reason < LockdownService.MIN_REASON", 1, true), "needs a reason")
 		assert(string.find(svc, "ChatService.Filter(reason", 1, true), "the reason is filtered (everyone sees it)")
 		assert(string.find(svc, "Remotes.Gate = function", 1, true), "every action goes through the gate")
+		-- the phone keeps working, the world doesn't
+		local stub = setmetatable({}, {
+			__index = function()
+				return function() end
+			end,
+		})
+		for _, name in { "ChatService", "GameLog", "Remotes", "Sandbox" } do
+			overrides["ServerScriptService/Server/" .. name] = stub
+		end
+		local okReq, Lock = pcall(requirePath, Server.LockdownService)
+		for _, name in { "ChatService", "GameLog", "Remotes", "Sandbox" } do
+			overrides["ServerScriptService/Server/" .. name] = nil
+		end
+		if okReq and Lock then
+			for _, n in
+				{ "Chat.Send", "Call.Make", "Contacts.Save", "Bank.Transfer", "News.List", "Admin.Do", "Code.Redeem" }
+			do
+				eq(Lock.PhoneAction(n), true, n .. " works during a lockdown")
+			end
+			for _, n in { "Vehicle.Spawn", "Store.Buy", "Job.Start", "Advent.Wear", "Police.Fine", "Tower.Go" } do
+				eq(Lock.PhoneAction(n), false, n .. " is blocked during a lockdown")
+			end
+		else
+			print("  (lockdown module not loadable here: " .. tostring(Lock) .. ")")
+		end
 		assert(string.find(svc, "ShouldDeliverCallback", 1, true), "chat blocked")
 		assert(string.find(svc, ':GetAsync("global")', 1, true), "new servers start locked during a global lockdown")
 		assert(string.find(svc, "SubscribeAsync(LockdownService.TOPIC", 1, true), "all servers follow")
@@ -1300,7 +1325,8 @@ test("real city + map", function()
 		assert(string.find(main, "require(Server.LockdownService)", 1, true), "started")
 		-- the client: a full, solid screen above everything; first thing the client loads
 		local ui = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Client/Controllers/Lockdown.lua")
-		assert(string.find(ui, "gui.DisplayOrder = 2147483647", 1, true), "above everything")
+		assert(string.find(ui, "gui.DisplayOrder = 19", 1, true), "above the world and the HUD, below the phone")
+		assert(string.find(ui, "Phone.Phone", 1, true), "a button opens the phone")
 		assert(string.find(ui, "cover.Modal = true", 1, true), "nothing behind can be clicked")
 		local cmain = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Main.client.lua")
 		local lockAt = string.find(cmain, "require(Client.Controllers.Lockdown)", 1, true)

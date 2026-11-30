@@ -6,8 +6,10 @@
 --
 -- While locked (workspace attributes "Lockdown", "LockdownReason", "LockdownGlobal"):
 --   * everyone else sees a full, solid screen with the warning and the reason (the
---     world behind it can't be seen) — also everyone who joins
---   * every game action is refused (Remotes.Gate), the chat delivers nothing
+--     world behind it can't be seen) — also everyone who joins. The 📱 phone stays
+--     usable above it (it's our own GUI)
+--   * every action in the world is refused (Remotes.Gate; phone actions still work),
+--     the chat delivers nothing
 --   * characters are frozen, nobody can drive
 -- The two lockdown accounts keep their phone (to end it) and see a red bar instead.
 
@@ -42,9 +44,54 @@ function LockdownService.IsOn(): boolean
 	return state.on
 end
 
--- the requests that still work during a lockdown: none, except for the lockdown accounts
-function LockdownService.Allowed(userId: number, _name: string): boolean
-	return not state.on or LockdownService.MayLock(userId)
+-- 📱 the phone keeps working during a lockdown (it's our own GUI, nothing in the world):
+-- chats, calls, contacts, bank, news, settings, codes, ... Everything that does something
+-- in the world (moving, cars, shops, jobs, outfits) stays blocked. Admin actions go
+-- through, so admins can still kick / ban (AdminService checks their rank itself).
+LockdownService.PHONE_PREFIXES = {
+	"Chat.",
+	"Call.",
+	"Contacts.",
+	"Voice.",
+	"Bank.",
+	"Settings.",
+	"Daily.",
+	"Apply.",
+	"Code.",
+	"Servers.",
+	"TestServer.",
+	"Imagine.",
+	"Admin.",
+}
+LockdownService.PHONE_NAMES = {
+	["News.List"] = true,
+	["ID.Get"] = true,
+	["ID.List"] = true,
+	["Events.Get"] = true,
+	["Advent.Get"] = true,
+	["Advent.Open"] = true,
+	["Phone.SetWallpaper"] = true,
+	["Phone.Equip"] = true,
+	["DriveXP.Exchange"] = true,
+	["Lockdown.Set"] = true, -- checks MayLock itself
+}
+
+function LockdownService.PhoneAction(name: string): boolean
+	if LockdownService.PHONE_NAMES[name] then
+		return true
+	end
+	for _, prefix in LockdownService.PHONE_PREFIXES do
+		if string.sub(name, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
+-- the requests that still work during a lockdown: the phone's; everything for the
+-- lockdown accounts
+function LockdownService.Allowed(userId: number, name: string): boolean
+	return not state.on or LockdownService.MayLock(userId) or LockdownService.PhoneAction(name)
 end
 
 local store: DataStore? = nil
