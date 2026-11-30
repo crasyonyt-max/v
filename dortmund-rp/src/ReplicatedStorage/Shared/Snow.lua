@@ -41,6 +41,25 @@ function Snow.Cover(localDepth: number): number
 	return math.clamp(localDepth / Snow.WHITE_CM, 0, 1)
 end
 
+-- 🧊 grip (1 = dry road): rain 85 %; snow on the road 80 % down to 55 % at 30 cm;
+-- ice (after the snowfall, while snow still lies) 35 % on spots nobody salted.
+-- Salt keeps a spot free of ice for SALT_LASTS seconds.
+Snow.SALT_LASTS = 30 * 60
+Snow.ICE_GRIP = 0.35
+Snow.RAIN_GRIP = 0.85
+
+function Snow.Grip(localDepth: number, saltedAgo: number?, raining: boolean, icy: boolean): number
+	local g = if raining then Snow.RAIN_GRIP else 1
+	local salted = saltedAgo ~= nil and saltedAgo >= 0 and saltedAgo < Snow.SALT_LASTS
+	if icy and not salted then
+		g = math.min(g, Snow.ICE_GRIP)
+	end
+	if localDepth >= 1 then
+		g = math.min(g, 0.8 - 0.25 * math.min(1, localDepth / Snow.STUCK_CM))
+	end
+	return g
+end
+
 function Snow.Stuck(localDepth: number): boolean
 	return localDepth > Snow.STUCK_CM
 end

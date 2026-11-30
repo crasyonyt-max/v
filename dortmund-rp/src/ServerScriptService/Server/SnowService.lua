@@ -415,6 +415,11 @@ function SnowService.Start()
 			depth = Snow.NextDepth(depth, snowing, dt)
 			Workspace:SetAttribute("SnowDepth", math.floor(depth * 10 + 0.5) / 10)
 			Workspace:SetAttribute("SnowCover", math.floor(Snow.Cover(depth) * 50 + 0.5) / 50)
+			-- 🧊 after the snowfall, while snow still lies, unsalted roads freeze
+			local icy = not snowing and depth > 0
+			if (Workspace:GetAttribute("Ice") == true) ~= icy then
+				Workspace:SetAttribute("Ice", if icy then true else nil)
+			end
 			checkCars(depth)
 			-- the trucks come out when there is snow, and go home when it has melted
 			if depth > 0.3 and #trucks == 0 and #Players:GetPlayers() > 0 then

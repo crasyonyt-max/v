@@ -129,6 +129,8 @@ local lastBrake = false
 local lastBrakeSent = 0
 local warnedFuel = false
 local warnedSnow = false
+local wheelProps: { [BasePart]: PhysicalProperties } = {} -- 🧊 the tyres before snow / ice
+local gripNext, gripNow, warnedIce = 0, 1, false
 local isBike = false
 -- Cars (RealisticCars): their physics, our dashboard + pedals (bridge: CarInput)
 local isCar = false
@@ -645,6 +647,7 @@ local function stop()
 	isBike = false
 	car, seat = nil, nil
 	motors, steers = {}, {}
+	gripNow, warnedIce, wheelProps = 1, false, {} -- the next car starts with normal tyres
 	gui.Enabled = false
 	touchGui.Enabled = false
 	modeGui.Enabled = false
@@ -659,6 +662,78 @@ local function stop()
 	steerState, throttleState = 0, 0
 end
 
+-- 🧊 grip on snow and ice (Config.SnowCover, testing server first): the tyres of the car
+-- get less friction where the road under it is snowy or icy, so it really slides and
+-- brakes later. Cleared roads (Streudienst / Streusalz) grip normally.
+local Snow = require(ReplicatedStorage.Shared.Snow)
+local gripOn = Config.On(Config.SnowCover)
+local gripParams: RaycastParams? = nil
+
+local function gripUnder(pos: Vector3): number
+	local folders = {}
+	local city = workspace:FindFirstChild("City")
+	for _, name in { "Roads", "Pavements", "Areas", "Ground" } do
+		local f = city and city:FindFirstChild(name)
+		if f then
+			table.insert(folders, f)
+		end
+	end
+	local estate = workspace:FindFirstChild("Wohngebiet")
+	if estate then
+		table.insert(folders, estate)
+	end
+	if not gripParams then
+		local r = RaycastParams.new()
+		r.FilterType = Enum.RaycastFilterType.Include
+		gripParams = r
+	end
+	local params = gripParams :: RaycastParams
+	params.FilterDescendantsInstances = folders
+	local weather = workspace:GetAttribute("Weather")
+	local raining = weather == "Rain"
+	local depth = tonumber(workspace:GetAttribute("SnowDepth")) or 0
+	local icy = workspace:GetAttribute("Ice") == true
+	local hit = workspace:Raycast(pos + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), params)
+	if not hit then
+		return if raining then Snow.RAIN_GRIP else 1 -- not on the open road (garage, bridge, ...)
+	end
+	local now = workspace:GetServerTimeNow()
+	local salted = hit.Instance:GetAttribute("Salted")
+	local s = if typeof(salted) == "number" then salted else nil
+	return Snow.Grip(Snow.LocalDepth(depth, s, now), if s then now - s else nil, raining, icy)
+end
+
+local function applyGrip(model: Model, chassis: BasePart)
+	if not gripOn or os.clock() < gripNext then
+		return
+	end
+	gripNext = os.clock() + 0.25
+	local g = gripUnder(chassis.Position)
+	if math.abs(g - gripNow) < 0.02 then
+		return
+	end
+	gripNow = g
+	for _, w in model:GetChildren() do
+		if w:IsA("BasePart") and string.sub(w.Name, 1, 5) == "Wheel" and w.CustomPhysicalProperties then
+			local base = wheelProps[w] or w.CustomPhysicalProperties
+			wheelProps[w] = base
+			w.CustomPhysicalProperties = PhysicalProperties.new(
+				base.Density,
+				base.Friction * g,
+				base.Elasticity,
+				base.FrictionWeight,
+				base.ElasticityWeight
+			)
+		end
+	end
+	if g < 0.5 and not warnedIce then
+		warnedIce = true
+		Notify.Show(Store.T("ice_warning"), true, 5)
+	elseif g >= 0.7 then
+		warnedIce = false
+	end
+end
+
 local function drive(dt: number)
 	local model, vseat = car, seat
 	if not model or not vseat or not model.PrimaryPart then
@@ -666,6 +741,7 @@ local function drive(dt: number)
 	end
 	local chassis = model.PrimaryPart :: BasePart
 	local top = (model:GetAttribute("TopSpeed") or 100) :: number
+	applyGrip(model, chassis)
 	local accel = (model:GetAttribute("Accel") or 1) :: number
 	local r = (model:GetAttribute("WheelRadius") or 1.3) :: number
 	local fuel = (model:GetAttribute("Fuel") or 100) :: number

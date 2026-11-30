@@ -317,6 +317,10 @@ local S: { [string]: { de: string, en: string } } = {
 	apply_decline_reason = { de = "Ablehnen + Grund", en = "Decline + reason" },
 	event_start_big = { de = "EVENT GESTARTET!", en = "EVENT STARTED!" },
 	-- Streusalz
+	ice_warning = {
+		de = "⚠️ Glatteis! Langsam fahren und früh bremsen.",
+		en = "⚠️ Black ice! Drive slowly and brake early.",
+	},
 	snow_stuck = {
 		de = "❄️ Festgefahren! Der Schnee ist hier über 30 cm hoch. Warte auf den Streudienst oder streu Streusalz.",
 		en = "❄️ Stuck! The snow is over 30 cm deep here. Wait for the Streudienst or use Streusalz.",
