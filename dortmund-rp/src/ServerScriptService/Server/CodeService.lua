@@ -26,12 +26,18 @@ export type Code = {
 	cash: number?,
 	xp: number?,
 	items: { string }?,
+	house: string?, -- a free house of this type (Shared/Houses)
 	testOnly: boolean?,
 	untilTime: number?,
 }
 
 CodeService.Codes = {
 	{ code = "TestCode123", cash = 1000, xp = 100, testOnly = true },
+	-- 🎄 Christmas update 2026
+	{ code = "HOHOHOO26", house = "weihnachtshaus" }, -- a free house in the HO HO HOOO look
+	{ code = "MERRYCHRISTMASV1.2026", cash = 20000 },
+	{ code = "CHRISTMAS.MUSIC2026", cash = 50000 },
+	{ code = "IMBLINDEDBYSNOW", cash = 25000 },
 } :: { Code }
 
 local store: DataStore? = nil
@@ -101,6 +107,14 @@ function CodeService.Start()
 		if not c then
 			return Remotes.Fail("code_invalid")
 		end
+		-- a house: only if you don't have one yet (the code is NOT used up then)
+		local HouseService = if c.house then require(script.Parent.HouseService) :: any else nil
+		if HouseService and not HouseService.GiveFree then
+			return Remotes.Fail("error") -- houses are off: keep the code for later
+		end
+		if HouseService and HouseService.Load(player.UserId) then
+			return Remotes.Fail("code_house_have")
+		end
 		local claim = CodeService.Claim(player.UserId, c.code)
 		if claim == "used" then
 			return Remotes.Fail("code_used")
@@ -129,6 +143,14 @@ function CodeService.Start()
 		end
 		for _, name in got do
 			table.insert(parts, name)
+		end
+		if HouseService and c.house then
+			local err = HouseService.GiveFree(player, c.house)
+			if err then
+				warn("[Codes] house for " .. player.Name .. " failed: " .. err)
+			else
+				table.insert(parts, "🏡 Weihnachtshaus")
+			end
 		end
 		GameLog.Add("money", player, ("code %s: %d € %d XP"):format(c.code, cash, c.xp or 0))
 		return Remotes.Ok({ reward = table.concat(parts, " · ") })

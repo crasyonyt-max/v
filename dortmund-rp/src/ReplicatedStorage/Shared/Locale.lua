@@ -390,6 +390,10 @@ local S: { [string]: { de: string, en: string } } = {
 		de = "Diesen Code gibt es nicht (oder er ist abgelaufen).",
 		en = "This code doesn't exist (or has expired).",
 	},
+	code_house_have = {
+		de = "Du hast schon ein Haus. Verkauf es erst, dann kannst du diesen Code einlösen.",
+		en = "You already have a house. Sell it first, then you can redeem this code.",
+	},
 	code_used = { de = "Diesen Code hast du schon eingelöst.", en = "You already redeemed this code." },
 	-- Advent
 	app_advent = { de = "Advent", en = "Advent" },

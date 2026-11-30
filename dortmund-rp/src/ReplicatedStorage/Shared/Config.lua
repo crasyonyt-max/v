@@ -116,7 +116,11 @@ Config.DefaultMusic = {
 	{ id = 9043887091, length = 137, name = "Lo-fi Chill A" },
 	{ id = 1848354536, length = 97, name = "Relaxed Scene" },
 }
-Config.DefaultMusicVolume = 0.2 -- 0..1 (20 %)
+Config.DefaultMusicVolume = 0.2
+-- 🎄 Christmas: instead of the playlist above while Config.Advent is on
+Config.ChristmasMusic = {
+	{ id = 1839945406, length = 116, name = "Jingle Bells" },
+} -- 0..1 (20 %)
 
 -- AA tab for these Game Admins too (the Owner and the Co-Owners always have it)
 Config.AAExtra = {

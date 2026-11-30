@@ -1109,6 +1109,20 @@ test("real city + map", function()
 		assert(Codes.Find("TestCode123", true), "TestCode123 works on the testing server")
 		assert(Codes.Find("  testcode123 ", true), "not case sensitive, spaces ignored")
 		eq(Codes.Find("nope", true), nil, "unknown code")
+		-- 🎄 the Christmas codes (they work in the game once the Codes tab is out)
+		eq(Codes.Find("HOHOHOO26", false).house, "weihnachtshaus", "a free house")
+		eq(Codes.Find("MERRYCHRISTMASV1.2026", false).cash, 20000, "20.000 €")
+		eq(Codes.Find("christmas.music2026", false).cash, 50000, "50.000 €")
+		eq(Codes.Find("IMBLINDEDBYSNOW", false).cash, 25000, "25.000 €")
+		local Houses = requirePath(RS.Shared.Houses)
+		local xmas = Houses.ById.weihnachtshaus
+		assert(xmas and xmas.hidden and xmas.garage, "the house: never sold, with a garage")
+		eq(xmas.lettering, "HO HO HOOO 26", "HO HO HOOO 26 over the garage")
+		local Livery = requirePath(RS.LiveryConfig)
+		eq(xmas.wall, Livery.Presets.WEIHNACHTEN.Colors.Body, "painted like the Weihnachten livery")
+		local Cfg = requirePath(RS.Shared.Config)
+		eq(Cfg.ChristmasMusic[1].id, 1839945406, "Jingle Bells")
+		eq(Cfg.ChristmasMusic[1].length, 116, "116 seconds")
 		eq(Codes.Find(123, true), nil, "not text")
 		eq(Codes.Claim(5, "TestCode123"), "new", "first time")
 		eq(Codes.Claim(5, "testcode123"), "used", "only once per player")
@@ -2152,9 +2166,15 @@ test("v0.4: server codes, houses, furniture, laptops", function()
 	eq(Servers.CleanCode("ABCD0O1I"), nil, "no 0 / O / 1 / I")
 
 	local Houses = requirePath(RS.Shared.Houses)
-	eq(#Houses.List, 8, "8 house types")
-	eq(Houses.List[1].price, 200000, "from 200.000 €")
-	eq(Houses.List[#Houses.List].price, 5000000, "to 5.000.000 €")
+	local forSale = {}
+	for _, h in Houses.List do
+		if not h.hidden then
+			table.insert(forSale, h)
+		end
+	end
+	eq(#forSale, 8, "8 house types for sale (+ the Christmas house from a code)")
+	eq(forSale[1].price, 200000, "from 200.000 €")
+	eq(forSale[#forSale].price, 5000000, "to 5.000.000 €")
 	local HouseBuilder = requirePath(Server.HouseBuilder)
 	for _, h in Houses.List do
 		local built = HouseBuilder.Build(h, roblox.CFrame.new(), "Tester")

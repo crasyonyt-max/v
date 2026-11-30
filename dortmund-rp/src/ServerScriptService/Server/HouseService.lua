@@ -657,6 +657,37 @@ function HouseService.Start()
 		return Remotes.Ok({ plot = plot and plot.index })
 	end, { rate = 2 })
 
+	-- a house as a gift (code HOHOHOO26): free, built right away like a bought one
+	function HouseService.GiveFree(player: Player, typeId: string): string?
+		local def = Houses.ById[typeId]
+		if not def then
+			return "bad_item"
+		end
+		if HouseService.Load(player.UserId) then
+			return "house_have_one"
+		end
+		local record: Record = {
+			owner = player.UserId,
+			ownerName = player.Name,
+			type = def.id,
+			plot = nil,
+			members = {},
+			furniture = {},
+			bought = os.time(),
+		}
+		if not HouseService.Create(record) then
+			return "house_have_one"
+		end
+		local plot = spawnHouse(record)
+		if plot then
+			HouseService.Edit(player.UserId, function(r)
+				r.plot = plot.index
+			end)
+		end
+		GameLog.Add("money", player, "free house " .. def.id .. " (code)")
+		return nil
+	end
+
 	Remotes.Handle("House.Sell", function(player)
 		local record = HouseService.Load(player.UserId)
 		local data = DataService.Get(player)

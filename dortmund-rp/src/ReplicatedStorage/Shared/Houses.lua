@@ -18,6 +18,8 @@ export type HouseType = {
 	roofColor: Color3,
 	material: Enum.Material,
 	garage: boolean?,
+	hidden: boolean?, -- not sold at the Immobilienmakler (code reward)
+	lettering: string?, -- text over the garage
 	pool: boolean?,
 	terrace: boolean?,
 	info: string,
@@ -145,6 +147,24 @@ Houses.List = {
 		pool = true,
 		terrace = true,
 		info = "3 Etagen · Pool · Dachterrasse · Doppelgarage",
+	},
+	-- 🎄 the HO HO HOOO 26 house: code HOHOHOO26 (CodeService), never sold
+	{
+		id = "weihnachtshaus",
+		name = "Weihnachtshaus",
+		price = 0,
+		w = 38,
+		d = 40,
+		floors = 2,
+		roof = "gable",
+		wall = Color3.fromRGB(179, 18, 29), -- the Weihnachten livery: red
+		trim = Color3.fromRGB(255, 255, 255), -- white
+		roofColor = Color3.fromRGB(30, 122, 60), -- green
+		material = Enum.Material.Plaster,
+		garage = true,
+		hidden = true,
+		lettering = "HO HO HOOO 26",
+		info = "2 Etagen · Garage · im Weihnachts-Look",
 	},
 } :: { HouseType }
 

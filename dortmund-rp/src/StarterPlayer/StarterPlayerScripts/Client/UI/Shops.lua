@@ -582,7 +582,12 @@ renderers.Makler = function()
 	Make.Clear(tabBar)
 	Make.Label(Store.T("house_makler_info"), 12, T.sub, T.font, { Parent = body })
 	local g = grid()
-	for i, h in Houses.List do
+	local i = 0
+	for _, h in Houses.List do
+		if h.hidden then
+			continue -- code rewards are never sold
+		end
+		i += 1
 		itemCard(g, i, h.wall, h.name, Locale.Euro(h.price) .. "\n" .. h.info, Store.T("buy"), T.good, function()
 			result(Net.Request("House.Buy", h.id))
 		end)

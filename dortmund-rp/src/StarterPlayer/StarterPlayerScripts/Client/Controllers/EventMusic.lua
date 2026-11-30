@@ -145,7 +145,7 @@ end)
 -- The 24/7 playlist: which song is on right now, and since when. Worked out from
 -- the clock, so every server and every player hears the same song at the same time.
 local function defaultSong(): { [string]: any }?
-	local list = Config.DefaultMusic
+	local list = if Config.On(Config.Advent) then Config.ChristmasMusic else Config.DefaultMusic
 	local cycle = 0
 	for _, song in list do
 		cycle += song.length

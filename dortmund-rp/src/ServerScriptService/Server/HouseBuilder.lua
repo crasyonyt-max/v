@@ -463,7 +463,30 @@ function HouseBuilder.Build(def: Houses.HouseType, plot: CFrame, ownerName: stri
 					def.material
 				)
 			end
-			part(m, "Garage", Vector3.new(gw, 1.6, 0.8), at(gx, gh - 0.8, gz - gd / 2 + 0.4), def.wall, def.material)
+			local lintel = part(
+				m,
+				"Garage",
+				Vector3.new(gw, 1.6, 0.8),
+				at(gx, gh - 0.8, gz - gd / 2 + 0.4),
+				def.wall,
+				def.material
+			)
+			if def.lettering then
+				-- 🎄 the text over the garage (Weihnachtshaus: HO HO HOOO 26)
+				local g = Instance.new("SurfaceGui")
+				g.Face = Enum.NormalId.Front
+				g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+				g.PixelsPerStud = 40
+				g.Parent = lintel
+				local l = Instance.new("TextLabel")
+				l.Size = UDim2.fromScale(1, 1)
+				l.BackgroundTransparency = 1
+				l.Font = Enum.Font.GothamBlack
+				l.TextScaled = true
+				l.TextColor3 = def.trim
+				l.Text = def.lettering
+				l.Parent = g
+			end
 			part(
 				m,
 				"GarageRoof",
