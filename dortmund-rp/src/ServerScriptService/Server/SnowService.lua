@@ -1,11 +1,12 @@
 --!strict
 -- ❄️ Snow on the map + 🚚 Streudienst (Config.SnowCover, "test" = testing server first):
---   * workspace attribute "SnowCover" (0..1): grows while it snows (full after about
---     3 minutes), melts slowly afterwards. Clients paint the snow near them
+--   * workspace attribute "SnowDepth" (cm, Shared/Snow): grows while it snows, melts
+--     slowly afterwards; "SnowCover" (0..1) is how white it looks.
+--   * cars in snow deeper than 30 cm can't drive (attribute "SnowStuck"). Clients paint the snow near them
 --     (Controllers/SnowCover): ground, grass, pavements, roofs, trees and roads.
 --   * Streudienst: NPC salt trucks drive the streets on their own while there is snow.
 --     Every road piece they pass gets the attribute "Salted" (server time): there the
---     road is clear, and the snow slowly comes back (Shared/Snow.REGROW).
+--     road is clear, and the snow that falls afterwards lies there again.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -352,21 +353,71 @@ local function step(dt: number)
 	end
 end
 
+-- the snow depth under a point (cm): the ground piece's "Salted" counts
+local groundParams: RaycastParams? = nil
+function SnowService.DepthAt(pos: Vector3, depth: number): number
+	local folders = {}
+	local city = Workspace:FindFirstChild("City")
+	for _, name in { "Roads", "Pavements", "Areas", "Ground" } do
+		local f = city and city:FindFirstChild(name)
+		if f then
+			table.insert(folders, f)
+		end
+	end
+	local estate = Workspace:FindFirstChild("Wohngebiet")
+	if estate then
+		table.insert(folders, estate)
+	end
+	if not groundParams then
+		local r = RaycastParams.new()
+		r.FilterType = Enum.RaycastFilterType.Include
+		groundParams = r
+	end
+	local params = groundParams :: RaycastParams
+	params.FilterDescendantsInstances = folders
+	local hit = Workspace:Raycast(pos + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), params)
+	if not hit then
+		return 0 -- not on the city ground (inside a building, on a bridge, ...)
+	end
+	local salted = hit.Instance:GetAttribute("Salted")
+	return Snow.LocalDepth(depth, if typeof(salted) == "number" then salted else nil, Workspace:GetServerTimeNow())
+end
+
+-- cars in snow deeper than 30 cm can't drive (attribute "SnowStuck": no gas, like an
+-- empty tank; braking and steering still work). The Streudienst trucks aren't cars.
+local function checkCars(depth: number)
+	local vehicles = Workspace:FindFirstChild("Vehicles")
+	if not vehicles then
+		return
+	end
+	for _, m in vehicles:GetChildren() do
+		if m:IsA("Model") and m.PrimaryPart then
+			local stuck = depth > Snow.STUCK_CM and Snow.Stuck(SnowService.DepthAt(m.PrimaryPart.Position, depth))
+			if (m:GetAttribute("SnowStuck") == true) ~= stuck then
+				m:SetAttribute("SnowStuck", if stuck then true else nil)
+			end
+		end
+	end
+end
+
 function SnowService.Start()
 	if not on() then
 		return
 	end
+	Workspace:SetAttribute("SnowDepth", 0)
 	Workspace:SetAttribute("SnowCover", 0)
 	-- snow builds up while it snows, melts otherwise
 	task.spawn(function()
-		local cover = 0
+		local depth = 0
 		while true do
 			local dt = task.wait(2)
 			local snowing = Workspace:GetAttribute("Weather") == "Snow"
-			cover = Snow.NextCover(cover, snowing, dt)
-			Workspace:SetAttribute("SnowCover", math.floor(cover * 50 + 0.5) / 50)
+			depth = Snow.NextDepth(depth, snowing, dt)
+			Workspace:SetAttribute("SnowDepth", math.floor(depth * 10 + 0.5) / 10)
+			Workspace:SetAttribute("SnowCover", math.floor(Snow.Cover(depth) * 50 + 0.5) / 50)
+			checkCars(depth)
 			-- the trucks come out when there is snow, and go home when it has melted
-			if cover > 0.05 and #trucks == 0 and #Players:GetPlayers() > 0 then
+			if depth > 0.3 and #trucks == 0 and #Players:GetPlayers() > 0 then
 				graph = graph or loadGraph()
 				local g = graph
 				if g and #g.nodes > 1 then
@@ -374,7 +425,7 @@ function SnowService.Start()
 						spawnTruck(g)
 					end
 				end
-			elseif cover <= 0 and #trucks > 0 then
+			elseif depth <= 0 and #trucks > 0 then
 				for _, tr in trucks do
 					tr.model:Destroy()
 				end

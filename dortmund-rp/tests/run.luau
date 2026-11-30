@@ -1136,20 +1136,24 @@ test("real city + map", function()
 		local Config = requirePath(RS.Shared.Config)
 		eq(Config.SnowCover, "test", "snow cover only on the testing server")
 		local Snow = requirePath(RS.Shared.Snow)
-		-- builds up in about 3 minutes, melts in about 10
-		local c = 0
-		for _ = 1, 91 do
-			c = Snow.NextCover(c, true, 2)
+		-- depth in cm: 30 cm after 20 minutes of snow, melts 1 cm a minute
+		local d = 0
+		for _ = 1, 600 do
+			d = Snow.NextDepth(d, true, 2)
 		end
-		eq(c, 1, "full after about 3 minutes of snow")
-		c = Snow.NextCover(c, false, 300)
-		assert(c > 0.4 and c < 0.6, "half melted after 5 minutes")
-		eq(Snow.NextCover(0, false, 10), 0, "never below 0")
-		-- salted roads: clear right away, white again after REGROW, snow keeps coming
-		eq(Snow.RoadCover(1, 1000, 1000), 0, "just salted: clear")
-		assert(math.abs(Snow.RoadCover(1, 1000, 1000 + Snow.REGROW / 2) - 0.5) < 1e-6, "half back")
-		eq(Snow.RoadCover(1, 1000, 1000 + Snow.REGROW * 2), 1, "white again")
-		eq(Snow.RoadCover(0.6, nil, 0), 0.6, "never salted: like the ground")
+		assert(math.abs(d - 30) < 1e-6, "30 cm after 20 minutes, got " .. d)
+		eq(Snow.NextDepth(49.9, true, 60), 50, "never deeper than 50 cm")
+		eq(Snow.NextDepth(0.5, false, 60), 0, "melts, never below 0")
+		eq(Snow.Cover(Snow.NextDepth(0, true, 200)), 1, "white after about 3 minutes")
+		-- salted spots: 0 cm, then only what fell since
+		eq(Snow.LocalDepth(40, 1000, 1000), 0, "just salted: clear")
+		assert(math.abs(Snow.LocalDepth(40, 1000, 1000 + 120) - 3) < 1e-6, "2 minutes later: 3 cm")
+		eq(Snow.LocalDepth(10, 1000, 1000 + 3600), 10, "never more than the rest")
+		eq(Snow.LocalDepth(12, nil, 0), 12, "never salted: the full depth")
+		-- cars: stuck above 30 cm
+		eq(Snow.Stuck(30), false, "30 cm still works")
+		eq(Snow.Stuck(31), true, "over 30 cm: stuck")
+		eq(Snow.Stuck(Snow.LocalDepth(45, 1000, 1000 + 60)), false, "a salted road frees the car")
 		-- the graph: drives roads, not footways; joins at shared points
 		local Svc = requirePath(Server.SnowService)
 		local types = { "residential", "footway", "service" }
@@ -1232,6 +1236,12 @@ test("real city + map", function()
 		local client = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Client/Controllers/SnowCover.lua")
 		assert(string.find(client, "Config.On(Config.SnowCover)", 1, true), "client behind the switch")
 		assert(string.find(client, '"Salted"', 1, true), "salted roads are clear")
+		assert(string.find(client, "Roof = ", 1, true), "snow on the house roofs")
+		local vc = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Client/Controllers/VehicleController.lua")
+		local _, n = string.gsub(vc, 'GetAttribute%("SnowStuck"%)', "")
+		eq(n, 2, "both kinds of cars stop in deep snow")
+		local svc = fs.readFile("src/ServerScriptService/Server/SnowService.lua")
+		assert(string.find(svc, 'SetAttribute("SnowStuck"', 1, true), "the server decides who is stuck")
 	end)
 
 	test("Streusalz: an item that clears the snow around you", function()

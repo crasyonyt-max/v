@@ -1,6 +1,6 @@
 --!strict
 -- ❄️ Snow on the map (Config.SnowCover, testing server first): paints the snow that lies
--- (workspace attribute "SnowCover", 0..1) onto the city near you: ground, grass,
+-- (workspace attribute "SnowDepth", cm) onto the city near you: ground, grass,
 -- pavements, flat roofs, tree crowns and roads. Roads the Streudienst salted (attribute
 -- "Salted") are clear and slowly turn white again. Only here on your screen and only
 -- near you; everything goes back to normal when the snow has melted.
@@ -53,18 +53,17 @@ local ESTATE_KIND = {
 	Terrace = "road",
 	EstateGround = "ground",
 	Lawn = "ground",
+	Roof = "roof",
 }
 
 -- how white each kind gets at full cover, and from when it looks like snow
 local AMOUNT = { ground = 0.95, roof = 1, tree = 0.55, road = 0.9 }
 
-local function paint(p: BasePart, o: Orig, cover: number, now: number)
-	local c = cover * (AMOUNT[o.kind] or 0)
-	-- salted (Streudienst or Streusalz): clear, the snow slowly comes back
+local function paint(p: BasePart, o: Orig, depth: number, now: number)
+	-- salted (Streudienst or Streusalz): clear, then only the snow that fell since
 	local salted = p:GetAttribute("Salted")
-	if typeof(salted) == "number" then
-		c = Snow.RoadCover(c, salted, now)
-	end
+	local here = Snow.LocalDepth(depth, if typeof(salted) == "number" then salted else nil, now)
+	local c = Snow.Cover(here) * (AMOUNT[o.kind] or 0)
 	if math.abs(c - o.last) < 0.02 then
 		return -- no visible change: leave it
 	end
@@ -95,11 +94,11 @@ task.spawn(function()
 	while true do
 		task.wait(2)
 		city = city or Workspace:FindFirstChild("City")
-		local cover = tonumber(Workspace:GetAttribute("SnowCover")) or 0
+		local depth = tonumber(Workspace:GetAttribute("SnowDepth")) or 0
 		if not city then
 			continue
 		end
-		if cover <= 0 then
+		if depth <= 0 then
 			if next(orig) then
 				for p in orig do
 					restore(p)
@@ -149,7 +148,7 @@ task.spawn(function()
 				end
 			end
 			if o then
-				paint(p, o, cover, now)
+				paint(p, o, depth, now)
 				n += 1
 				if n % 1500 == 0 then
 					task.wait() -- spread the work over frames

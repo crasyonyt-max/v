@@ -171,7 +171,7 @@ function StoreService.SpreadSalt(player: Player, tool: Tool, itemId: string)
 		return
 	end
 	local Workspace = game:GetService("Workspace")
-	if (tonumber(Workspace:GetAttribute("SnowCover")) or 0) <= 0 then
+	if (tonumber(Workspace:GetAttribute("SnowDepth")) or 0) <= 0 then
 		Remotes.Push(player, "Notify", { key = "salt_no_snow" })
 		return
 	end

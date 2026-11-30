@@ -128,6 +128,7 @@ local firstPerson = false
 local lastBrake = false
 local lastBrakeSent = 0
 local warnedFuel = false
+local warnedSnow = false
 local isBike = false
 -- Cars (RealisticCars): their physics, our dashboard + pedals (bridge: CarInput)
 local isCar = false
@@ -678,8 +679,15 @@ local function drive(dt: number)
 		setCruise(nil) -- braking ends the Tempomat
 		holding = nil
 	end
-	if fuel <= 0 then
-		if throttle ~= 0 and not warnedFuel then
+	local snowStuck = model:GetAttribute("SnowStuck") == true -- ❄️ snow deeper than 30 cm
+	if snowStuck and throttle > 0.05 and not warnedSnow then
+		warnedSnow = true
+		Notify.Show(Store.T("snow_stuck"), true, 6)
+	elseif not snowStuck then
+		warnedSnow = false
+	end
+	if fuel <= 0 or snowStuck then
+		if fuel <= 0 and throttle ~= 0 and not warnedFuel then
 			warnedFuel = true
 			Notify.Show(Store.T("out_of_fuel"), true)
 		end
@@ -818,9 +826,20 @@ local function driveCar(dt: number)
 	end
 	-- fuel: an empty tank means no gas (braking and steering still work)
 	local fuel = (model:GetAttribute("Fuel") or 100) :: number
+	local snowStuck = model:GetAttribute("SnowStuck") == true -- ❄️ snow deeper than 30 cm
+	if snowStuck and throttle > 0.05 and not warnedSnow then
+		warnedSnow = true
+		Notify.Show(Store.T("snow_stuck"), true, 6)
+	elseif not snowStuck then
+		warnedSnow = false
+	end
 	local empty = fuel <= 0
-	CarInput.noFuel = empty
+	CarInput.noFuel = empty or snowStuck
 	if empty and holding then
+		setCruise(nil)
+		holding = nil
+	end
+	if (empty or snowStuck) and holding then
 		setCruise(nil)
 		holding = nil
 	end
