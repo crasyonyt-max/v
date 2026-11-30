@@ -316,6 +316,22 @@ local S: { [string]: { de: string, en: string } } = {
 	apply_decline = { de = "Ablehnen", en = "Decline" },
 	apply_decline_reason = { de = "Ablehnen + Grund", en = "Decline + reason" },
 	event_start_big = { de = "EVENT GESTARTET!", en = "EVENT STARTED!" },
+	-- Codes
+	settings_general = { de = "⚙️ Allgemein", en = "⚙️ General" },
+	settings_codes = { de = "🎟️ Codes", en = "🎟️ Codes" },
+	codes_title = { de = "🎟️ Code einlösen", en = "🎟️ Redeem a code" },
+	codes_info = {
+		de = "Codes gibt es auf unserem Twitter / X. Jeder Code geht einmal pro Spieler.",
+		en = "Codes are posted on our Twitter / X. Every code works once per player.",
+	},
+	codes_placeholder = { de = "Code eingeben", en = "Enter code" },
+	codes_redeem = { de = "Einlösen", en = "Redeem" },
+	codes_done = { de = "🎉 Code eingelöst: %s", en = "🎉 Code redeemed: %s" },
+	code_invalid = {
+		de = "Diesen Code gibt es nicht (oder er ist abgelaufen).",
+		en = "This code doesn't exist (or has expired).",
+	},
+	code_used = { de = "Diesen Code hast du schon eingelöst.", en = "You already redeemed this code." },
 	-- Advent
 	app_advent = { de = "Advent", en = "Advent" },
 	advent_title = { de = "🎄 Adventskalender", en = "🎄 Advent calendar" },

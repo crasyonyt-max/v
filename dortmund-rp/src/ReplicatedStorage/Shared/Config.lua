@@ -73,6 +73,8 @@ Config.FlashyEvents = true
 -- 🎄 Advent: Adventskalender app (24 doors), Weihnachtsmarkt behind the Parlament,
 -- Christmas lights in the city, snow on most December days (Shared/Advent)
 Config.Advent = "test"
+-- 🎟️ Codes tab in the Settings app (the codes are only on the server: CodeService)
+Config.Codes = "test"
 -- crime
 Config.CriminalSeconds = 300 -- wanted time; every new crime starts it again
 Config.JailSeconds = 120

@@ -1089,6 +1089,49 @@ test("real city + map", function()
 		assert(string.find(fx, 'GetAttribute("AdventSeason")', 1, true), "more snow in December")
 	end)
 
+	test("codes: Settings tab, server-only codes, once per player, testing server first", function()
+		local Config = requirePath(RS.Shared.Config)
+		eq(Config.Codes, "test", "codes only on the testing server")
+		local stub = setmetatable({}, {
+			__index = function()
+				return function() end
+			end,
+		})
+		local stubbed = { "EconomyService", "GameLog", "Remotes", "StoreService", "XPService" }
+		for _, name in stubbed do
+			overrides["ServerScriptService/Server/" .. name] = stub
+		end
+		local Codes = requirePath(Server.CodeService)
+		for _, name in stubbed do
+			overrides["ServerScriptService/Server/" .. name] = nil
+		end
+		eq(Codes.Find("TestCode123", false), nil, "TestCode123 doesn't work in the game")
+		assert(Codes.Find("TestCode123", true), "TestCode123 works on the testing server")
+		assert(Codes.Find("  testcode123 ", true), "not case sensitive, spaces ignored")
+		eq(Codes.Find("nope", true), nil, "unknown code")
+		eq(Codes.Find(123, true), nil, "not text")
+		eq(Codes.Claim(5, "TestCode123"), "new", "first time")
+		eq(Codes.Claim(5, "testcode123"), "used", "only once per player")
+		eq(Codes.Claim(6, "TestCode123"), "new", "another player")
+		-- expired codes don't work
+		table.insert(Codes.Codes, { code = "OLD", cash = 1, untilTime = 100 })
+		eq(Codes.Find("OLD", true, 200), nil, "expired")
+		table.remove(Codes.Codes)
+		-- the codes are never sent to the players: nothing outside the server knows them
+		for _, path in
+			{
+				"src/StarterPlayer/StarterPlayerScripts/Client/Phone/Apps/Settings.lua",
+				"src/ReplicatedStorage/Shared/Locale.lua",
+				"src/ReplicatedStorage/Shared/Config.lua",
+			}
+		do
+			assert(not string.find(string.upper(fs.readFile(path)), "TESTCODE123", 1, true), "code visible in " .. path)
+		end
+		local settings = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Client/Phone/Apps/Settings.lua")
+		assert(string.find(settings, "Config.On(Config.Codes)", 1, true), "tab behind the switch")
+		assert(string.find(settings, '"Code.Redeem"', 1, true), "redeems on the server")
+	end)
+
 	print(string.format("  stores: %d walk-in shops", built))
 end)
 

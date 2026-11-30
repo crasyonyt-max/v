@@ -1,8 +1,10 @@
 --!strict
 -- Einstellungen: language, wallpaper, owned phones.
+-- Config.Codes (testing server first): a "Codes" tab to redeem codes (never listed here).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Phones = require(ReplicatedStorage.Shared.Phones)
 local Make = require(script.Parent.Parent.Parent.UI.Make)
 local Notify = require(script.Parent.Parent.Parent.UI.Notify)
@@ -26,8 +28,60 @@ Phone.Register({
 	order = 20,
 	build = function(container)
 		local root = Make.Scroll({ Parent = container })
-		local function render(state: { [string]: any })
+		local tab = "general"
+		local typed = ""
+		local render: (state: { [string]: any }) -> ()
+
+		local function tabBar()
+			if not Config.On(Config.Codes) then
+				return
+			end
+			Make.Row({
+				Make.Button(Store.T("settings_general"), if tab == "general" then T.accent else T.panel, function()
+					tab = "general"
+					render(Store.Get())
+				end, { Size = UDim2.new(0.5, -3, 1, 0) }),
+				Make.Button(Store.T("settings_codes"), if tab == "codes" then T.accent else T.panel, function()
+					tab = "codes"
+					render(Store.Get())
+				end, { Size = UDim2.new(0.5, -3, 1, 0) }),
+			}).Parent =
+				root
+		end
+
+		local function codesTab()
+			local card = Make.Card({ LayoutOrder = 2, Parent = root })
+			Make.Label(Store.T("codes_title"), 15, T.text, T.black, { Parent = card })
+			Make.Label(Store.T("codes_info"), 12, T.sub, T.font, { Parent = card })
+			local box = Make.TextBox(Store.T("codes_placeholder"), { ClearTextOnFocus = false, Parent = card })
+			box.Text = typed
+			box:GetPropertyChangedSignal("Text"):Connect(function()
+				typed = box.Text
+			end)
+			Make.Button("🎟️ " .. Store.T("codes_redeem"), T.accent, function()
+				local code = box.Text
+				task.spawn(function()
+					local r = Net.Request("Code.Redeem", code)
+					if r.ok then
+						Notify.Show(Store.T("codes_done", tostring(r.reward)), false, 6)
+						typed = ""
+						if box.Parent then
+							box.Text = ""
+						end
+					else
+						Notify.Error(r.err)
+					end
+				end)
+			end, { Size = UDim2.new(1, 0, 0, 40), Parent = card })
+		end
+
+		function render(state: { [string]: any })
 			Make.Clear(root)
+			tabBar()
+			if tab == "codes" and Config.On(Config.Codes) then
+				codesTab()
+				return
+			end
 			local phone = Phones.ById[state.phone or ""] or Phones.ById[Phones.StarterId]
 
 			local info = Make.Card({ LayoutOrder = 1, Parent = root })
@@ -117,7 +171,11 @@ Phone.Register({
 			end
 		end
 		render(Store.Get())
-		return render
+		return function(state: { [string]: any })
+			if tab ~= "codes" then -- don't wipe what is being typed
+				render(state)
+			end
+		end
 	end,
 })
 
