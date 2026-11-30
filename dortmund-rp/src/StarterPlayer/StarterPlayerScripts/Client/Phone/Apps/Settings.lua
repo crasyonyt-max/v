@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PhoneOS = require(ReplicatedStorage.Shared.PhoneOS)
 local Phones = require(ReplicatedStorage.Shared.Phones)
 local Make = require(script.Parent.Parent.Parent.UI.Make)
 local Notify = require(script.Parent.Parent.Parent.UI.Notify)
@@ -86,6 +87,10 @@ Phone.Register({
 
 			local info = Make.Card({ LayoutOrder = 1, Parent = root })
 			Make.Label(phone.name, 16, T.text, T.black, { Parent = info })
+			if Config.On(Config.PhoneOS) then
+				local sys = PhoneOS.For(phone.brand)
+				Make.Label("⚙️ " .. sys.name .. " " .. sys.version, 13, T.sub, T.bold, { Parent = info })
+			end
 			Make.Label(
 				Store.T("camera_quality", phone.camera) .. "  ·  " .. (state.number or ""),
 				12,

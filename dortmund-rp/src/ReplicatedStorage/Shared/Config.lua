@@ -81,6 +81,8 @@ Config.LockdownIds = {
 	10396317047, -- game owner
 	3559943151, -- samder_nervt
 }
+-- 📱 parody phone operating systems: Two UI, youOS, SuperOS, Androyd, Something OS ...
+Config.PhoneOS = "test"
 -- 🎟️ Codes tab in the Settings app (the codes are only on the server: CodeService)
 Config.Codes = "test"
 -- crime

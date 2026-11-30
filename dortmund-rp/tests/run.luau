@@ -1345,6 +1345,38 @@ test("real city + map", function()
 		end
 	end)
 
+	test("phones: parody operating systems with their own boot screens", function()
+		local Config = requirePath(RS.Shared.Config)
+		eq(Config.PhoneOS, "test", "testing server first")
+		local Phones = requirePath(RS.Shared.Phones)
+		local OS = requirePath(RS.Shared.PhoneOS)
+		-- every phone brand has its OS
+		for _, p in Phones.List do
+			assert(OS.ByBrand[p.brand], p.brand .. " has an OS")
+		end
+		eq(OS.For("Samsong").name, "Two UI", "One UI -> Two UI")
+		eq(OS.For("Appel").name, "youOS", "iOS -> youOS")
+		eq(OS.For("Xiaomy").name, "SuperOS", "HyperOS -> SuperOS")
+		eq(OS.For("Poko").name, "SuperOS", "POKO runs SuperOS too")
+		eq(OS.For("Goggle").name, "Androyd", "Android -> Androyd")
+		eq(OS.For("Something").name, "Something OS", "Nothing OS -> Something OS")
+		-- parody only: no real names anywhere
+		for _, sys in OS.ById do
+			for _, real in { "One UI", "iOS", "HyperOS", "Android", "Nothing", "Apple", "Samsung", "Xiaomi", "Google" } do
+				assert(sys.name ~= real and not string.find(sys.name, real, 1, true), sys.name .. " is not " .. real)
+			end
+			assert(sys.iconRound >= 0 and sys.iconRound <= 0.5, sys.id .. " icon shape")
+		end
+		local boot = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Client/Phone/Boot.lua")
+		assert(string.find(boot, "function Boot.OS(", 1, true), "boot screens")
+		for _, word in { "Samsung", "Apple", "Xiaomi", "Google", "Nothing" } do
+			assert(not string.find(boot, '"' .. word, 1, true), "no real brand in the boot screens: " .. word)
+		end
+		local phone = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Client/Phone/Phone.lua")
+		assert(string.find(phone, "Config.On(Config.PhoneOS)", 1, true), "behind the switch")
+		assert(string.find(phone, "Boot.OS(screen, p, PhoneOS.For(p.brand))", 1, true), "boots with the parody screen")
+	end)
+
 	print(string.format("  stores: %d walk-in shops", built))
 end)
 

@@ -264,4 +264,215 @@ function Boot.Simple(screen: Frame, brand: string, accent: Color3)
 	overlay:Destroy()
 end
 
+-- 📱 Parody boot screens per brand (Config.PhoneOS): logo, then "powered by <OS>".
+-- Everything is drawn from UI (no uploaded images); tap to skip.
+function Boot.OS(screen: Frame, phone: any, sys: any)
+	local overlay = New("TextButton", {
+		Name = "Boot",
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 50,
+		Parent = screen,
+	})
+	local skipped = false
+	overlay.Activated:Connect(function()
+		skipped = true
+	end)
+	local function wait(t: number)
+		local t0 = os.clock()
+		while os.clock() - t0 < t and not skipped do
+			task.wait()
+		end
+	end
+	local function text(t: string, y: number, h: number, color: Color3, font: Enum.Font, w: number?): TextLabel
+		return New("TextLabel", {
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, y),
+			Size = UDim2.fromScale(w or 0.8, h),
+			Text = t,
+			TextScaled = true,
+			Font = font,
+			TextColor3 = color,
+			TextTransparency = 1,
+			ZIndex = 52,
+			Parent = overlay,
+		})
+	end
+	local function fadeIn(l: TextLabel, t: number?)
+		tween(l, t or 0.5, { TextTransparency = 0 })
+	end
+	local white = Color3.new(1, 1, 1)
+	local brand = phone.brand
+
+	if brand == "Samsong" then
+		-- the model name in thin letters, then the wide brand wordmark
+		local model = text(phone.name, 0.46, 0.05, white, Enum.Font.Gotham)
+		fadeIn(model)
+		wait(1.1)
+		tween(model, 0.3, { TextTransparency = 1 })
+		local word = text("S A M S O N G", 0.47, 0.05, white, Enum.Font.GothamBold, 0.86)
+		fadeIn(word, 0.4)
+		wait(1)
+	elseif brand == "Appel" then
+		-- a white apple with a leaf (not the real logo: a stem and a round leaf) + progress bar
+		local apple = New("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.45),
+			Size = UDim2.fromScale(0.22, 0.22),
+			SizeConstraint = Enum.SizeConstraint.RelativeXX,
+			BackgroundColor3 = white,
+			BackgroundTransparency = 1,
+			ZIndex = 52,
+			Parent = overlay,
+		}, { New("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+		local leaf = New("Frame", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.62, -0.02),
+			Size = UDim2.fromScale(0.34, 0.2),
+			Rotation = -35,
+			BackgroundColor3 = white,
+			BackgroundTransparency = 1,
+			ZIndex = 52,
+			Parent = apple,
+		}, { New("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+		tween(apple, 0.5, { BackgroundTransparency = 0 })
+		tween(leaf, 0.5, { BackgroundTransparency = 0 })
+		local track = New("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.66),
+			Size = UDim2.new(0.42, 0, 0, 4),
+			BackgroundColor3 = Color3.fromRGB(70, 70, 70),
+			ZIndex = 52,
+			Parent = overlay,
+		}, { New("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+		local fill = New("Frame", {
+			Size = UDim2.fromScale(0, 1),
+			BackgroundColor3 = white,
+			ZIndex = 53,
+			Parent = track,
+		}, { New("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+		tween(fill, 1.8, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Sine)
+		wait(2)
+	elseif brand == "Xiaomy" or brand == "Poko" then
+		-- Xiaomy: orange rounded square "my"; Poko: yellow POKO letters
+		if brand == "Xiaomy" then
+			local logo = New("TextLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.42),
+				Size = UDim2.fromScale(0.24, 0.24),
+				SizeConstraint = Enum.SizeConstraint.RelativeXX,
+				BackgroundColor3 = Color3.fromRGB(255, 105, 0),
+				BackgroundTransparency = 1,
+				Text = "my",
+				TextScaled = true,
+				Font = Enum.Font.GothamBlack,
+				TextColor3 = white,
+				TextTransparency = 1,
+				ZIndex = 52,
+				Parent = overlay,
+			}, {
+				New("UICorner", { CornerRadius = UDim.new(0.3, 0) }),
+				New("UIPadding", { PaddingTop = UDim.new(0.18, 0), PaddingBottom = UDim.new(0.18, 0) }),
+			})
+			tween(logo, 0.5, { BackgroundTransparency = 0, TextTransparency = 0 })
+		else
+			fadeIn(text("POKO", 0.42, 0.09, Color3.fromRGB(255, 200, 0), Enum.Font.GothamBlack, 0.6))
+		end
+		wait(0.9)
+		local hyper = text(sys.name, 0.6, 0.05, white, Enum.Font.Gotham, 0.5)
+		New("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(120, 180, 255), Color3.fromRGB(255, 160, 220)),
+			Parent = hyper,
+		})
+		fadeIn(hyper)
+		wait(1)
+	elseif brand == "Goggle" then
+		-- a colourful "G", then four bouncing dots
+		local g = text("G", 0.42, 0.14, white, Enum.Font.GothamBold, 0.3)
+		New("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(234, 67, 53)),
+				ColorSequenceKeypoint.new(0.33, Color3.fromRGB(251, 188, 5)),
+				ColorSequenceKeypoint.new(0.66, Color3.fromRGB(52, 168, 83)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(66, 133, 244)),
+			}),
+			Rotation = 45,
+			Parent = g,
+		})
+		fadeIn(g)
+		local colors = {
+			Color3.fromRGB(66, 133, 244),
+			Color3.fromRGB(234, 67, 53),
+			Color3.fromRGB(251, 188, 5),
+			Color3.fromRGB(52, 168, 83),
+		}
+		local dots = {}
+		for i, c in colors do
+			table.insert(
+				dots,
+				New("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.35 + (i - 1) * 0.1, 0.62),
+					Size = UDim2.fromScale(0.05, 0.05),
+					SizeConstraint = Enum.SizeConstraint.RelativeXX,
+					BackgroundColor3 = c,
+					ZIndex = 52,
+					Parent = overlay,
+				}, { New("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+			)
+		end
+		local t0 = os.clock()
+		while os.clock() - t0 < 1.8 and not skipped do
+			for i, d in dots do
+				d.Position = UDim2.fromScale(
+					0.35 + (i - 1) * 0.1,
+					0.62 - math.max(0, math.sin((os.clock() - t0) * 6 - i)) * 0.03
+				)
+			end
+			task.wait()
+		end
+		fadeIn(text(sys.name .. " " .. sys.version, 0.72, 0.035, Color3.fromRGB(180, 180, 180), Enum.Font.Gotham, 0.5))
+		wait(0.5)
+	elseif brand == "Something" then
+		-- dot-matrix letters and a blinking red dot
+		local word = text("SOMETHING", 0.46, 0.06, white, Enum.Font.Arcade, 0.8)
+		fadeIn(word, 0.3)
+		local dot = New("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.58),
+			Size = UDim2.fromScale(0.035, 0.035),
+			SizeConstraint = Enum.SizeConstraint.RelativeXX,
+			BackgroundColor3 = Color3.fromRGB(215, 25, 32),
+			ZIndex = 52,
+			Parent = overlay,
+		}, { New("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+		for _ = 1, 4 do
+			dot.Visible = not dot.Visible
+			wait(0.35)
+		end
+		fadeIn(text(sys.name, 0.66, 0.035, Color3.fromRGB(160, 160, 160), Enum.Font.Code, 0.6))
+		wait(0.6)
+	else
+		-- Fairfone and the rest: the brand in its colour, then the OS
+		fadeIn(text(phone.brand, 0.45, 0.07, phone.accent, Enum.Font.GothamBold, 0.7))
+		wait(1)
+		fadeIn(text("powered by " .. sys.name, 0.56, 0.032, Color3.fromRGB(170, 170, 170), Enum.Font.Gotham, 0.6))
+		wait(0.8)
+	end
+	-- fade out
+	for _, d in overlay:GetDescendants() do
+		if d:IsA("TextLabel") then
+			tween(d, 0.3, { TextTransparency = 1, BackgroundTransparency = 1 })
+		elseif d:IsA("Frame") then
+			tween(d, 0.3, { BackgroundTransparency = 1 })
+		end
+	end
+	tween(overlay, 0.35, { BackgroundTransparency = 1 })
+	task.wait(0.36)
+	overlay:Destroy()
+end
+
 return Boot

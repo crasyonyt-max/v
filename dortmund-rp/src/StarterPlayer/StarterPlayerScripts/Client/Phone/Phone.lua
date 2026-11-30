@@ -9,6 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local PhoneOS = require(ReplicatedStorage.Shared.PhoneOS)
 local Phones = require(ReplicatedStorage.Shared.Phones)
 local Make = require(script.Parent.Parent.UI.Make)
 local Store = require(script.Parent.Parent.Store)
@@ -306,6 +308,148 @@ New("Frame", {
 	Parent = homeBar,
 }, { Make.Corner(3) })
 
+-- 📱 Parody OS look (Config.PhoneOS): camera cutout, home widget, dock, search pill
+local osOn = Config.On(Config.PhoneOS)
+local cutout = New("Frame", {
+	Name = "Cutout",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 6),
+	Size = UDim2.fromOffset(12, 12),
+	BackgroundColor3 = Color3.new(0, 0, 0),
+	Visible = false,
+	ZIndex = 12,
+	Parent = screen,
+}, { New("UICorner", { Name = "Round", CornerRadius = UDim.new(0.5, 0) }) })
+local widget = New("Frame", {
+	Name = "Widget",
+	BackgroundTransparency = 1,
+	Position = UDim2.new(0, 14, 0, 34),
+	Size = UDim2.new(1, -28, 0, 0),
+	Visible = false,
+	Parent = screen,
+})
+local widgetBig = Make.Label("", 40, Color3.new(1, 1, 1), T.black, {
+	Size = UDim2.new(1, 0, 0, 52),
+	TextXAlignment = Enum.TextXAlignment.Center,
+	Parent = widget,
+})
+local widgetSmall = Make.Label("", 13, Color3.new(1, 1, 1), T.bold, {
+	Position = UDim2.fromOffset(0, 52),
+	Size = UDim2.new(1, 0, 0, 20),
+	TextXAlignment = Enum.TextXAlignment.Center,
+	Parent = widget,
+})
+local dock = New("Frame", {
+	Name = "Dock",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -26),
+	Size = UDim2.new(1, -16, 0, 78),
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	BackgroundTransparency = 1,
+	Visible = false,
+	Parent = screen,
+}, {
+	New("UICorner", { CornerRadius = UDim.new(0, 24) }),
+	New("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+local searchPill = Make.Label("  🔍  Goggle", 13, Color3.fromRGB(60, 60, 70), T.bold, {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -108),
+	Size = UDim2.new(1, -28, 0, 34),
+	BackgroundTransparency = 0,
+	BackgroundColor3 = Color3.fromRGB(235, 238, 245),
+	Visible = false,
+	Parent = screen,
+})
+Make.Corner(17).Parent = searchPill
+
+local function currentOS(): PhoneOS.OS?
+	if not osOn then
+		return nil
+	end
+	local p = Phones.ById[Store.Get().phone or Phones.StarterId] or Phones.ById[Phones.StarterId]
+	return PhoneOS.For(p.brand)
+end
+
+local WEEKDAYS = { "So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa." }
+local MONTHS = { "Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez." }
+local WEATHER = { Clear = "☀️", Cloudy = "☁️", Rain = "🌧️", Fog = "🌫️", Snow = "❄️" }
+
+local function updateWidget()
+	local sys = currentOS()
+	if not sys or not sys.widget then
+		return
+	end
+	local h = Lighting.ClockTime
+	local time = string.format("%02d:%02d", math.floor(h), math.floor((h % 1) * 60))
+	local d = os.date("*t") :: any
+	local date = ("%s %d. %s"):format(WEEKDAYS[d.wday], d.day, MONTHS[d.month])
+	local w = WEATHER[tostring(workspace:GetAttribute("Weather"))] or "☀️"
+	if sys.widget == "clock" then
+		widgetBig.Text = time
+		widgetSmall.Text = date .. "  " .. w
+	elseif sys.widget == "dots" then
+		widgetBig.Text = time
+		widgetSmall.Text = string.upper(date)
+	elseif sys.widget == "glance" then
+		widgetBig.Text = date
+		widgetSmall.Text = w .. "  " .. (if workspace:GetAttribute("Weather") == "Snow" then "Schnee" else "Dortmund")
+	else -- "date"
+		widgetBig.Text = date
+		widgetSmall.Text = w .. "  Dortmund"
+	end
+end
+
+-- the OS look; returns the space the widget takes at the top and the dock at the bottom
+local function applyOS(): (number, number)
+	local sys = currentOS()
+	cutout.Visible = sys ~= nil
+	widget.Visible = sys ~= nil and sys.widget ~= nil
+	dock.Visible = sys ~= nil
+	searchPill.Visible = sys ~= nil and sys.search == true
+	if not sys then
+		return 0, 0
+	end
+	-- the camera: a pill (island) or a hole in the middle
+	local round = cutout:FindFirstChild("Round") :: UICorner
+	if sys.cutout == "island" then
+		cutout.Size = UDim2.fromOffset(84, 22)
+		cutout.Position = UDim2.new(0.5, 0, 0, 4)
+	else
+		cutout.Size = UDim2.fromOffset(12, 12)
+		cutout.Position = UDim2.new(0.5, 0, 0, 7)
+	end
+	round.CornerRadius = UDim.new(0.5, 0)
+	clock.Font = sys.font
+	brandLabel.Font = sys.font
+	brandLabel.Text = sys.statusRight
+	searchPill.Text = if sys.id == "androyd" then "  🔍  Goggle" else "  🔍  Suche"
+	-- the widget
+	local big = sys.widget == "clock" or sys.widget == "dots"
+	widgetBig.Font = if sys.widget == "dots" then Enum.Font.Arcade else sys.font
+	widgetBig.TextSize = if big then 44 else 22
+	widgetBig.TextColor3 = if sys.accent and sys.widget == "dots" then Color3.new(1, 1, 1) else sys.labelColor
+	widgetBig.TextXAlignment = if sys.widget == "glance" then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+	widgetSmall.TextXAlignment = widgetBig.TextXAlignment
+	widgetSmall.Font = sys.font
+	widgetSmall.TextColor3 = sys.accent or Color3.fromRGB(230, 230, 235)
+	widgetBig.Size = UDim2.new(1, 0, 0, if big then 52 else 30)
+	widgetSmall.Position = UDim2.fromOffset(0, if big then 52 else 30)
+	local wh = if sys.widget then (if big then 80 else 56) else 0
+	widget.Size = UDim2.new(1, -28, 0, wh)
+	updateWidget()
+	-- the dock (frosted panel on youOS)
+	dock.BackgroundTransparency = if sys.dockPanel then 0.78 else 1
+	local bottom = 78 + (if sys.search then 40 else 0)
+	return wh, bottom
+end
+
 local isOpen = false
 local currentApp: App? = nil
 local onState: ((state: { [string]: any }) -> ())? = nil
@@ -381,6 +525,18 @@ local function styleBody()
 	end
 	local wp = Phones.Wallpapers[Store.Get().wallpaper or 1] or Phones.Wallpapers[1]
 	wallpaper.Color = ColorSequence.new(wp[1], wp[2])
+	-- 📱 the OS look: the home grid fits between the widget and the dock
+	local top, bottom = applyOS()
+	if top > 0 or bottom > 0 then
+		home.Position = UDim2.new(0, 0, 0, 30 + top)
+		home.Size = UDim2.new(1, 0, 1, -(30 + top + bottom + 30))
+	else
+		home.Position = UDim2.new(0, 0, 0, 30)
+		home.Size = UDim2.new(1, 0, 1, -60)
+	end
+	local sys = currentOS()
+	appTitle.TextSize = if sys and sys.bigTitle then 19 else 15
+	appTitle.Font = if sys then sys.font else T.bold
 end
 
 -- fold / unfold (Z Fold): the phone grows to the left, apps get more room
@@ -391,37 +547,48 @@ end)
 
 local function renderHome()
 	Make.Clear(home)
+	for _, c in dock:GetChildren() do
+		if c:IsA("GuiButton") then
+			c:Destroy()
+		end
+	end
 	local s = Store.Get()
+	local sys = currentOS()
 	table.sort(apps, function(a, b)
 		return a.order < b.order
 	end)
 	for _, app in apps do
 		if not app.visible or app.visible(s) then
+			local inDock = sys ~= nil and table.find(PhoneOS.Dock, app.id) ~= nil
 			local tile = New("TextButton", {
 				BackgroundTransparency = 1,
 				Text = "",
-				LayoutOrder = app.order,
-				Parent = home,
+				LayoutOrder = if inDock then table.find(PhoneOS.Dock, app.id) or 0 else app.order,
+				Size = if inDock then UDim2.new(0.22, 0, 1, 0) else nil,
+				Parent = if inDock then dock else home,
 			})
 			New("TextLabel", {
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.fromScale(0.5, 0),
+				AnchorPoint = Vector2.new(0.5, if inDock then 0.5 else 0),
+				Position = UDim2.fromScale(0.5, if inDock then 0.5 else 0),
 				Size = UDim2.fromOffset(52, 52),
-				BackgroundColor3 = app.color,
+				BackgroundColor3 = if sys and sys.iconMono then Color3.fromRGB(38, 38, 40) else app.color,
 				Text = app.icon,
 				TextSize = 26,
 				Font = T.bold,
 				TextColor3 = Color3.new(1, 1, 1),
 				Parent = tile,
-			}, { Make.Corner(14) })
-			Make.Label(Store.T("app_" .. app.id), 11, Color3.new(1, 1, 1), T.bold, {
-				Position = UDim2.fromOffset(0, 56),
-				Size = UDim2.new(1, 0, 0, 16),
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextTruncate = Enum.TextTruncate.AtEnd,
-				TextWrapped = false,
-				Parent = tile,
-			})
+			}, { if sys then New("UICorner", { CornerRadius = UDim.new(sys.iconRound, 0) }) else Make.Corner(14) })
+			if not inDock then -- dock icons have no names (like on real phones)
+				Make.Label(Store.T("app_" .. app.id), 11, if sys then sys.labelColor else Color3.new(1, 1, 1), T.bold, {
+					Position = UDim2.fromOffset(0, 56),
+					Size = UDim2.new(1, 0, 0, 16),
+					TextXAlignment = Enum.TextXAlignment.Center,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					TextWrapped = false,
+					Font = if sys then sys.font else T.bold,
+					Parent = tile,
+				})
+			end
 			tile.Activated:Connect(function()
 				Phone.OpenApp(app.id)
 			end)
@@ -438,6 +605,7 @@ local function showApp(id: string, arg: any)
 	currentApp = app
 	appTitle.Text = Store.T("app_" .. id)
 	home.Visible = false
+	widget.Visible, dock.Visible, searchPill.Visible = false, false, false
 	appView.Visible = true
 	onState = app.build(appContent, arg)
 end
@@ -467,6 +635,7 @@ function Phone.Home()
 	Make.Clear(appContent)
 	appView.Visible = false
 	home.Visible = true
+	applyOS()
 	renderHome()
 end
 
@@ -507,6 +676,8 @@ function Phone.Open()
 		task.spawn(function()
 			if p.boot == "NVDR" then
 				Boot.NVDR(screen)
+			elseif osOn then
+				Boot.OS(screen, p, PhoneOS.For(p.brand)) -- 📱 the parody boot screen
 			else
 				Boot.Simple(screen, p.name, p.accent)
 			end
@@ -665,6 +836,9 @@ task.spawn(function()
 	while true do
 		local h = Lighting.ClockTime
 		clock.Text = string.format("%02d:%02d", math.floor(h), math.floor((h % 1) * 60))
+		if home.Visible then
+			updateWidget()
+		end
 		task.wait(1)
 	end
 end)
