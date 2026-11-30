@@ -1234,6 +1234,22 @@ test("real city + map", function()
 		assert(string.find(client, '"Salted"', 1, true), "salted roads are clear")
 	end)
 
+	test("Streusalz: an item that clears the snow around you", function()
+		local Items = requirePath(RS.Shared.Items)
+		local salt = Items.ById.streusalz
+		assert(salt and salt.salt and salt.noEat, "Streusalz is an item you spread, not eat")
+		assert(salt.event, "never a random reward, not on Imagine")
+		-- only sold while the snow switch is on (off in the game: testing server first)
+		for _, kind in { "Rewo", "Lindl", "Arol" } do
+			eq(table.find(Items.Stores[kind].items, "streusalz"), nil, kind .. ": not in the game yet")
+		end
+		local store = fs.readFile("src/ServerScriptService/Server/StoreService.lua")
+		assert(string.find(store, 'SetAttribute("Salted"', 1, true), "salts the ground around you")
+		assert(string.find(store, '"Wohngebiet"', 1, true), "also driveways at the houses")
+		local client = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Client/Controllers/SnowCover.lua")
+		assert(string.find(client, "Driveway = ", 1, true), "snow lies on the driveways")
+	end)
+
 	print(string.format("  stores: %d walk-in shops", built))
 end)
 

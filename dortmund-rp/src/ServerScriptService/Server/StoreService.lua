@@ -98,6 +98,10 @@ consume = function(player: Player, tool: Tool, itemId: string)
 	if not data or not it or (tool.Parent ~= player.Character and tool.Parent ~= backpack) then
 		return
 	end
+	if it.salt then
+		StoreService.SpreadSalt(player, tool, itemId)
+		return
+	end
 	if it.noEat then
 		Remotes.Push(player, "Notify", { key = "turkey_no_eat" })
 		return
@@ -120,6 +124,89 @@ consume = function(player: Player, tool: Tool, itemId: string)
 	tool:Destroy()
 	Remotes.Push(player, "Notify", { key = if it.thirst > it.hunger then "drank" else "ate", args = { it.name } })
 	State.MarkDirty(player)
+end
+
+-- ❄️ Streusalz: clears the snow around the player (roads, pavements, paths, driveways,
+-- garden ground; not the big ground plates). Clients read "Salted" (Controllers/SnowCover).
+StoreService.SALT_RADIUS = 16
+local saltParams: OverlapParams? = nil
+function StoreService.SaltParts(center: Vector3): number
+	local Workspace = game:GetService("Workspace")
+	local folders = {}
+	local city = Workspace:FindFirstChild("City")
+	for _, name in { "Roads", "Pavements", "Areas" } do
+		local f = city and city:FindFirstChild(name)
+		if f then
+			table.insert(folders, f)
+		end
+	end
+	local estate = Workspace:FindFirstChild("Wohngebiet")
+	if estate then
+		table.insert(folders, estate)
+	end
+	if not saltParams then
+		local o = OverlapParams.new()
+		o.FilterType = Enum.RaycastFilterType.Include
+		saltParams = o
+	end
+	local params = saltParams :: OverlapParams
+	params.FilterDescendantsInstances = folders
+	local now = Workspace:GetServerTimeNow()
+	local n = 0
+	for _, p in Workspace:GetPartBoundsInRadius(center, StoreService.SALT_RADIUS, params) do
+		-- only flat ground pieces, and not the huge ones (that would clear a whole area)
+		local s = p.Size
+		if math.min(s.X, s.Y, s.Z) <= 1 and math.max(s.X, s.Y, s.Z) <= 120 and p.Position.Y < center.Y then
+			p:SetAttribute("Salted", now)
+			n += 1
+		end
+	end
+	return n
+end
+
+function StoreService.SpreadSalt(player: Player, tool: Tool, itemId: string)
+	local data = DataService.Get(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not data or not root then
+		return
+	end
+	local Workspace = game:GetService("Workspace")
+	if (tonumber(Workspace:GetAttribute("SnowCover")) or 0) <= 0 then
+		Remotes.Push(player, "Notify", { key = "salt_no_snow" })
+		return
+	end
+	local index = table.find(data.inventory, itemId)
+	if not index then
+		tool:Destroy()
+		return
+	end
+	table.remove(data.inventory, index)
+	tool:Destroy()
+	State.MarkDirty(player)
+	StoreService.SaltParts(root.Position)
+	-- a white puff of salt around you
+	local puff = Instance.new("Part")
+	puff.Anchored = true
+	puff.CanCollide = false
+	puff.CanQuery = false
+	puff.Transparency = 1
+	puff.Size = Vector3.new(1, 1, 1)
+	puff.CFrame = CFrame.new(root.Position)
+	local e = Instance.new("ParticleEmitter")
+	e.Color = ColorSequence.new(Color3.fromRGB(245, 245, 245))
+	e.Size = NumberSequence.new(0.3)
+	e.Lifetime = NumberRange.new(0.6, 1)
+	e.Speed = NumberRange.new(10, 18)
+	e.SpreadAngle = Vector2.new(180, 40)
+	e.Acceleration = Vector3.new(0, -35, 0)
+	e.Rate = 0
+	e.Parent = puff
+	puff.Parent = Workspace
+	e:Emit(120)
+	task.delay(2, function()
+		puff:Destroy()
+	end)
+	Remotes.Push(player, "Notify", { key = "salt_done" })
 end
 
 -- Gives a carried item for free (events / pickups). False if unknown or the bag is full.

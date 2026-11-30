@@ -13,6 +13,7 @@ export type Item = {
 	shape: string?, -- "Block" | "Cylinder" | "Ball"
 	noEat: boolean?, -- can't be eaten (e.g. a live turkey)
 	event: boolean?, -- event item: never a random reward
+	salt: boolean?, -- Streusalz: using it clears the snow around you (Config.SnowCover)
 }
 
 local Items = {}
@@ -205,6 +206,20 @@ Items.List = {
 		thirst = 30,
 		color = Color3.fromRGB(245, 245, 245),
 		size = Vector3.new(0.4, 0.9, 0.4),
+	}),
+	-- ❄️ Streusalz (Config.SnowCover): spread it where the Streudienst doesn't come, e.g.
+	-- the driveway in front of your garage. One bag = one use.
+	item({
+		id = "streusalz",
+		name = "Streusalz (5 kg)",
+		price = 3.99,
+		hunger = 0,
+		thirst = 0,
+		color = Color3.fromRGB(235, 238, 242),
+		size = Vector3.new(0.9, 1.1, 0.5),
+		noEat = true,
+		salt = true,
+		event = true, -- not a random reward, only in the stores below while the switch is on
 	}),
 	-- Weihnachtsmarkt (Shared/Advent): sold at the market huts in December
 	item({
@@ -420,6 +435,21 @@ Items.Stores = {
 		items = { "bockwurst", "currywurst", "sandwich", "schokoriegel", "chips", "kaffee", "kola", "energy", "wasser" },
 	},
 }
+
+-- ❄️ Streusalz in the supermarkets and the petrol station shop while snow lies on the map
+do
+	local ok, Config = pcall(function()
+		return require(script.Parent.Config) :: any
+	end)
+	if ok and Config.On(Config.SnowCover) then
+		for _, kind in { "Rewo", "Lindl", "Arol" } do
+			local s = Items.Stores[kind]
+			if s then
+				table.insert(s.items, "streusalz")
+			end
+		end
+	end
+end
 
 function Items.Price(storeKind: string, itemId: string): number?
 	local store = Items.Stores[storeKind]

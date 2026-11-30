@@ -29,7 +29,9 @@ local function kindOf(p: BasePart, folder: string): string?
 	if p.Material == Enum.Material.Glass or p.Material == Enum.Material.Neon then
 		return nil -- water, lights
 	end
-	if folder == "Roads" then
+	if folder == "Estate" then
+		return ESTATE_KIND[p.Name]
+	elseif folder == "Roads" then
 		return "road"
 	elseif folder == "Buildings" then
 		return if p.Material == Enum.Material.Slate then "roof" else nil
@@ -41,14 +43,27 @@ local function kindOf(p: BasePart, folder: string): string?
 	return nil
 end
 
+-- the houses' area (Wohngebiet): no Streudienst there, so streets, driveways and paths
+-- stay white unless someone uses Streusalz
+local ESTATE_KIND = {
+	Street = "road",
+	MainStreet = "road",
+	Driveway = "road",
+	Path = "road",
+	Terrace = "road",
+	EstateGround = "ground",
+	Lawn = "ground",
+}
+
 -- how white each kind gets at full cover, and from when it looks like snow
 local AMOUNT = { ground = 0.95, roof = 1, tree = 0.55, road = 0.9 }
 
 local function paint(p: BasePart, o: Orig, cover: number, now: number)
 	local c = cover * (AMOUNT[o.kind] or 0)
-	if o.kind == "road" then
-		local salted = p:GetAttribute("Salted")
-		c = Snow.RoadCover(c, if typeof(salted) == "number" then salted else nil, now)
+	-- salted (Streudienst or Streusalz): clear, the snow slowly comes back
+	local salted = p:GetAttribute("Salted")
+	if typeof(salted) == "number" then
+		c = Snow.RoadCover(c, salted, now)
 	end
 	if math.abs(c - o.last) < 0.02 then
 		return -- no visible change: leave it
@@ -106,19 +121,27 @@ task.spawn(function()
 				table.insert(folders, f)
 			end
 		end
+		local estate = Workspace:FindFirstChild("Wohngebiet")
+		if estate then
+			table.insert(folders, estate)
+		end
 		overlap.FilterDescendantsInstances = folders
 		local now = Workspace:GetServerTimeNow()
 		local n = 0
 		for _, p in Workspace:GetPartBoundsInRadius(center, RADIUS, overlap) do
 			local o = orig[p]
 			if not o then
-				local folder = p.Parent and p.Parent.Name or ""
-				-- buildings sit in sub-models? walk up to the city folder's child
-				local up: Instance? = p.Parent
-				while up and up.Parent and up.Parent ~= city do
-					up = up.Parent
+				local folder = ""
+				if estate and p:IsDescendantOf(estate) then
+					folder = "Estate"
+				else
+					-- walk up to the city folder's child (Roads, Buildings, ...)
+					local up: Instance? = p.Parent
+					while up and up.Parent and up.Parent ~= city do
+						up = up.Parent
+					end
+					folder = if up then up.Name else ""
 				end
-				folder = if up then up.Name else folder
 				local kind = kindOf(p, folder)
 				if kind then
 					o = { color = p.Color, material = p.Material, kind = kind, last = 0 }

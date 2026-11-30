@@ -316,6 +316,9 @@ local S: { [string]: { de: string, en: string } } = {
 	apply_decline = { de = "Ablehnen", en = "Decline" },
 	apply_decline_reason = { de = "Ablehnen + Grund", en = "Decline + reason" },
 	event_start_big = { de = "EVENT GESTARTET!", en = "EVENT STARTED!" },
+	-- Streusalz
+	salt_done = { de = "🧂 Gestreut! Hier ist der Schnee weg.", en = "🧂 Salted! The snow is gone here." },
+	salt_no_snow = { de = "Hier liegt gerade kein Schnee.", en = "There's no snow right now." },
 	-- Codes
 	settings_general = { de = "⚙️ Allgemein", en = "⚙️ General" },
 	settings_codes = { de = "🎟️ Codes", en = "🎟️ Codes" },
