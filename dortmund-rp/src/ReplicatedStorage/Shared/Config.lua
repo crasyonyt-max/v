@@ -73,6 +73,8 @@ Config.FlashyEvents = true
 -- 🎄 Advent: Adventskalender app (24 doors), Weihnachtsmarkt behind the Parlament,
 -- Christmas lights in the city, snow on most December days (Shared/Advent)
 Config.Advent = "test"
+-- ❄️ snow lies on the map while it snows; Streudienst NPC trucks clear the roads
+Config.SnowCover = "test"
 -- 🎟️ Codes tab in the Settings app (the codes are only on the server: CodeService)
 Config.Codes = "test"
 -- crime

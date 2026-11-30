@@ -1132,6 +1132,108 @@ test("real city + map", function()
 		assert(string.find(settings, '"Code.Redeem"', 1, true), "redeems on the server")
 	end)
 
+	test("snow on the map + Streudienst trucks", function()
+		local Config = requirePath(RS.Shared.Config)
+		eq(Config.SnowCover, "test", "snow cover only on the testing server")
+		local Snow = requirePath(RS.Shared.Snow)
+		-- builds up in about 3 minutes, melts in about 10
+		local c = 0
+		for _ = 1, 91 do
+			c = Snow.NextCover(c, true, 2)
+		end
+		eq(c, 1, "full after about 3 minutes of snow")
+		c = Snow.NextCover(c, false, 300)
+		assert(c > 0.4 and c < 0.6, "half melted after 5 minutes")
+		eq(Snow.NextCover(0, false, 10), 0, "never below 0")
+		-- salted roads: clear right away, white again after REGROW, snow keeps coming
+		eq(Snow.RoadCover(1, 1000, 1000), 0, "just salted: clear")
+		assert(math.abs(Snow.RoadCover(1, 1000, 1000 + Snow.REGROW / 2) - 0.5) < 1e-6, "half back")
+		eq(Snow.RoadCover(1, 1000, 1000 + Snow.REGROW * 2), 1, "white again")
+		eq(Snow.RoadCover(0.6, nil, 0), 0.6, "never salted: like the ground")
+		-- the graph: drives roads, not footways; joins at shared points
+		local Svc = requirePath(Server.SnowService)
+		local types = { "residential", "footway", "service" }
+		local g = Svc.BuildGraph({
+			{ 1, 10, 0, 0, 0, 0, 100, 0, 200, 0 },
+			{ 1, 10, 0, 0, 100, 0, 100, 100 },
+			{ 2, 3, 0, 0, 0, 0, 0, 50 }, -- footway: not driven
+			{ 3, 6, 0, 0, 200, 0, 200, 80 }, -- service road: not driven
+		}, types)
+		eq(#g.nodes, 4, "4 points on drivable roads")
+		local mid = nil
+		for i, n in g.nodes do
+			if n.X == 100 and n.Y == 0 then
+				mid = i
+			end
+		end
+		assert(mid and #g.adj[mid] == 3, "a junction with 3 roads")
+		-- never straight back unless it's a dead end; prefers roads not salted yet
+		local rng = {
+			NextNumber = function()
+				return math.random()
+			end,
+		} :: any
+		for _ = 1, 20 do
+			local nxt = Svc.NextNode(g, mid, 1, rng)
+			assert(nxt ~= 1, "doesn't turn around at a junction")
+		end
+		local deadEnd = nil
+		for i, n in g.nodes do
+			if n.X == 100 and n.Y == 100 then
+				deadEnd = i
+			end
+		end
+		eq(Svc.NextNode(g, deadEnd, mid, rng), mid, "turns at a dead end")
+		-- the real map: one big connected road network to drive on
+		local metaSrc = requirePath(pathProxy({ "ServerStorage", "CityMetaXL" }))
+		local rows = {}
+		for i = 0, 99 do
+			local ok, chunk = pcall(function()
+				return requirePath(pathProxy({ "ServerStorage", "CityDataXL", string.format("Chunk_%02d", i) }))
+			end)
+			if ok and chunk then
+				for _, r in chunk.r do
+					table.insert(rows, r)
+				end
+			end
+		end
+		local real = Svc.BuildGraph(rows, metaSrc.roadTypes)
+		assert(#real.nodes > 3000, "lots of road points: " .. #real.nodes)
+		-- biggest connected part
+		local seen, best = {}, 0
+		for start in real.adj do
+			if not seen[start] then
+				local size, stack = 0, { start }
+				seen[start] = true
+				while #stack > 0 do
+					local n = table.remove(stack)
+					size += 1
+					for _, m in real.adj[n] do
+						if not seen[m] then
+							seen[m] = true
+							table.insert(stack, m)
+						end
+					end
+				end
+				best = math.max(best, size)
+			end
+		end
+		assert(best > #real.nodes * 0.6, ("the trucks reach most roads: %d of %d"):format(best, #real.nodes))
+		-- the truck: nobody gets stuck in it, it salts
+		local truck = Svc.BuildTruck()
+		local spreader = truck:FindFirstChild("Spreader")
+		assert(spreader and spreader:FindFirstChild("Salt"), "salt spreader")
+		for _, p in truck:GetChildren() do
+			if p:IsA("BasePart") then
+				assert(p.Anchored and not p.CanCollide, p.Name .. " drives through, no physics")
+			end
+		end
+		truck:Destroy()
+		local client = fs.readFile("src/StarterPlayer/StarterPlayerScripts/Client/Controllers/SnowCover.lua")
+		assert(string.find(client, "Config.On(Config.SnowCover)", 1, true), "client behind the switch")
+		assert(string.find(client, '"Salted"', 1, true), "salted roads are clear")
+	end)
+
 	print(string.format("  stores: %d walk-in shops", built))
 end)
 
