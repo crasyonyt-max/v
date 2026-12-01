@@ -914,7 +914,7 @@ test("real city + map", function()
 
 	test("Advent: calendar doors, rewards, once per door, Christmas market", function()
 		local Config = requirePath(RS.Shared.Config)
-		eq(Config.Advent, "test", "Advent only on the testing server")
+		eq(Config.Advent, true, "Advent released")
 		local Advent = requirePath(RS.Shared.Advent)
 		local Items = requirePath(RS.Shared.Items)
 		-- German time: 30 Nov 23:30 UTC is already 1 Dec in Germany
@@ -1091,7 +1091,7 @@ test("real city + map", function()
 
 	test("codes: Settings tab, server-only codes, once per player, testing server first", function()
 		local Config = requirePath(RS.Shared.Config)
-		eq(Config.Codes, "test", "codes only on the testing server")
+		eq(Config.Codes, true, "codes released")
 		local stub = setmetatable({}, {
 			__index = function()
 				return function() end
@@ -1148,7 +1148,7 @@ test("real city + map", function()
 
 	test("snow on the map + Streudienst trucks", function()
 		local Config = requirePath(RS.Shared.Config)
-		eq(Config.SnowCover, "test", "snow cover only on the testing server")
+		eq(Config.SnowCover, true, "snow released")
 		local Snow = requirePath(RS.Shared.Snow)
 		-- depth in cm: 30 cm after 20 minutes of snow, melts 1 cm a minute
 		local d = 0
@@ -1274,9 +1274,9 @@ test("real city + map", function()
 		local salt = Items.ById.streusalz
 		assert(salt and salt.salt and salt.noEat, "Streusalz is an item you spread, not eat")
 		assert(salt.event, "never a random reward, not on Imagine")
-		-- only sold while the snow switch is on (off in the game: testing server first)
+		-- sold in the supermarkets and at the petrol station (snow is released)
 		for _, kind in { "Rewo", "Lindl", "Arol" } do
-			eq(table.find(Items.Stores[kind].items, "streusalz"), nil, kind .. ": not in the game yet")
+			assert(table.find(Items.Stores[kind].items, "streusalz"), kind .. " sells Streusalz")
 		end
 		local store = fs.readFile("src/ServerScriptService/Server/StoreService.lua")
 		assert(string.find(store, 'SetAttribute("Salted"', 1, true), "salts the ground around you")
@@ -1361,7 +1361,7 @@ test("real city + map", function()
 
 	test("phones: parody operating systems with their own boot screens", function()
 		local Config = requirePath(RS.Shared.Config)
-		eq(Config.PhoneOS, "test", "testing server first")
+		eq(Config.PhoneOS, true, "phone OS released")
 		local Phones = requirePath(RS.Shared.Phones)
 		local OS = requirePath(RS.Shared.PhoneOS)
 		-- every phone brand has its OS

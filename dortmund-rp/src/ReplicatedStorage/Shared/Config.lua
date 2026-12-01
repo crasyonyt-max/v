@@ -72,9 +72,9 @@ Config.Applications = true
 Config.FlashyEvents = true
 -- 🎄 Advent: Adventskalender app (24 doors), Weihnachtsmarkt behind the Parlament,
 -- Christmas lights in the city, snow on most December days (Shared/Advent)
-Config.Advent = "test"
+Config.Advent = true
 -- ❄️ snow lies on the map while it snows; Streudienst NPC trucks clear the roads
-Config.SnowCover = "test"
+Config.SnowCover = true
 -- 🔒 LOCKDOWN: only these accounts can lock the game down (this server or all servers),
 -- from the Admin app (reason + two confirmations). Game owner + samder_nervt.
 Config.LockdownIds = {
@@ -82,12 +82,12 @@ Config.LockdownIds = {
 	3559943151, -- samder_nervt
 }
 -- 📱 parody phone operating systems: Two UI, youOS, SuperOS, Androyd, Something OS ...
-Config.PhoneOS = "test"
+Config.PhoneOS = true
 -- 🏡 several houses per player: only one is built, switch at the Immobilienmakler;
 -- furniture stays in its house
-Config.MultiHouse = "test"
+Config.MultiHouse = true
 -- 🎟️ Codes tab in the Settings app (the codes are only on the server: CodeService)
-Config.Codes = "test"
+Config.Codes = true
 -- crime
 Config.CriminalSeconds = 300 -- wanted time; every new crime starts it again
 Config.JailSeconds = 120
