@@ -84,6 +84,7 @@ local ACTIONS: { [string]: number } = {
 	aa_boost = Roles.SECOND_CO_OWNER,
 	aa_boost_stop = Roles.SECOND_CO_OWNER,
 	aa_gift = Roles.SECOND_CO_OWNER,
+	aa_santa = Roles.SECOND_CO_OWNER, -- 🎅 send Santa now
 	aa_drop = Roles.SECOND_CO_OWNER,
 	aa_drop_remove = Roles.SECOND_CO_OWNER,
 	aa_music_play = Roles.SECOND_CO_OWNER,

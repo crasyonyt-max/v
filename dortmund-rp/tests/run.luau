@@ -1465,6 +1465,11 @@ test("real city + map", function()
 		assert(string.find(admin, "handlers.aa_santa", 1, true), "AA can send Santa now")
 		local main = fs.readFile("src/ServerScriptService/Main.server.lua")
 		assert(string.find(main, "require(Server.SantaService)", 1, true), "started")
+		assert(string.find(admin, "\taa_santa = Roles.", 1, true), "aa_santa is an allowed admin action")
+		-- every admin action the server handles is in the ACTIONS list (else "Invalid request")
+		for name in string.gmatch(admin, "\nhandlers%.([%w_]+) = function") do
+			assert(string.find(admin, "\n\t" .. name .. " = ", 1, true), "ACTIONS is missing " .. name)
+		end
 	end)
 
 	print(string.format("  stores: %d walk-in shops", built))
