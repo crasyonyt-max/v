@@ -82,6 +82,7 @@ local services = {
 	require(Server.DropperService),
 	require(Server.ThanksgivingService),
 	require(Server.AdventService),
+	require(Server.SantaService),
 	require(Server.CodeService),
 	require(Server.SnowService),
 	require(Server.TestServerService),

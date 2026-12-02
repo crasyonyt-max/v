@@ -1391,6 +1391,67 @@ test("real city + map", function()
 		assert(string.find(phone, "Boot.OS(screen, p, PhoneOS.For(p.brand))", 1, true), "boots with the parody screen")
 	end)
 
+	test("Santa: flies over the city, drops 20-50 presents (testing server first)", function()
+		local Config = requirePath(RS.Shared.Config)
+		eq(Config.SantaEvent, "test", "testing server first")
+		local Santa = requirePath(RS.Shared.Santa)
+		eq(Santa.MIN, 20, "at least 20 presents")
+		eq(Santa.MAX, 50, "at most 50 presents")
+		-- rewards: every roll gives something real
+		local Items = requirePath(RS.Shared.Items)
+		local seen = {}
+		for i = 0, 99 do
+			local kind, value = Santa.Pick(i / 100, function(a, b)
+				return math.floor((a + b) / 2)
+			end)
+			seen[kind] = true
+			if kind == "item" then
+				assert(Items.ById[value], "present item " .. tostring(value))
+			else
+				assert(typeof(value) == "number" and value > 0, kind .. " amount")
+			end
+		end
+		assert(seen.cash and seen.xp and seen.item and seen.jackpot, "all four kinds can come out")
+		eq((Santa.Pick(0.999, function(a)
+			return a
+		end)), "jackpot", "the jackpot is the rarest (last 5 %)")
+		-- the models: nobody gets stuck on the sleigh or a present
+		local stub = setmetatable({}, {
+			__index = function()
+				return function() end
+			end,
+		})
+		local stubbed = { "EconomyService", "GameLog", "Remotes", "StoreService", "XPService" }
+		for _, name in stubbed do
+			overrides["ServerScriptService/Server/" .. name] = stub
+		end
+		local Svc = requirePath(Server.SantaService)
+		for _, name in stubbed do
+			overrides["ServerScriptService/Server/" .. name] = nil
+		end
+		local sleigh = Svc.BuildSleigh()
+		local deer, nose = 0, false
+		for _, p in sleigh:GetDescendants() do
+			if p:IsA("BasePart") then
+				assert(p.Anchored and not p.CanCollide, p.Name .. ": flies without physics, blocks nobody")
+				if p.Name == "Deer" then
+					deer += 1
+				elseif p.Name == "Nose" then
+					nose = true
+				end
+			end
+		end
+		eq(deer, 5, "4 reindeer + Rudolph")
+		assert(nose, "Rudolph's red nose")
+		local present = Svc.BuildPresent()
+		assert(present.PrimaryPart and present.PrimaryPart.Name == "Box", "a present box")
+		-- the AA button
+		local admin = fs.readFile("src/ServerScriptService/Server/AdminService.lua")
+		assert(string.find(admin, "handlers.aa_santa", 1, true), "AA can send Santa now")
+		local main = fs.readFile("src/ServerScriptService/Main.server.lua")
+		assert(string.find(main, "require(Server.SantaService)", 1, true), "started")
+	end)
+
 	print(string.format("  stores: %d walk-in shops", built))
 end)
 

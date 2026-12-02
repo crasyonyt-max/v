@@ -568,6 +568,14 @@ local function aaTab(root: ScrollingFrame)
 	end, { Parent = gift })
 
 	-- a pickup at a spot on the map, with a time limit
+	-- 🎅 Santa now (testing server first)
+	if Config.On(Config.SantaEvent) then
+		local santa = section(root, 4, "🎅 " .. Store.T("aa_santa"))
+		Make.Button(Store.T("aa_santa_now"), Color3.fromRGB(190, 20, 30), function()
+			act("aa_santa", {})
+		end, { Parent = santa })
+	end
+
 	local drop = section(root, 5, "📦 " .. Store.T("aa_drop"))
 	local getDrop = rewardPicker(drop)
 	local dropMinutes = Make.TextBox(Store.T("duration_min") .. " (15)", { Parent = drop })

@@ -554,6 +554,19 @@ handlers.aa_boost_stop = function(actor, args)
 	return true
 end
 
+-- 🎅 send Santa over the city right now (Config.SantaEvent)
+handlers.aa_santa = function(actor)
+	if not Config.On(Config.SantaEvent) then
+		return false, "bad_request"
+	end
+	local SantaService = require(script.Parent.SantaService) :: any
+	if not SantaService.Fly() then
+		return false, "santa_busy"
+	end
+	log(actor, "aa_santa", "", true)
+	return true
+end
+
 handlers.aa_gift = function(actor, args)
 	local kind = typeof(args) == "table" and args.kind or nil
 	local value = EventService.CheckReward(kind, typeof(args) == "table" and args.value or nil)

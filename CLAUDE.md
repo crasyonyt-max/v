@@ -18,7 +18,7 @@ German roleplay game on Roblox. Owner talks German, but **reply in English** (th
 ## Workflow (always)
 1. Edit, then from `dortmund-rp/`:
    - `~/.cargo/bin/stylua src tests`
-   - tests: `~/.cargo/bin/lune run tests/run.luau` (all must pass; currently 59)
+   - tests: `~/.cargo/bin/lune run tests/run.luau` (all must pass; currently 60)
    - `python3 build.py`
 2. Publish (the API key is injected by the proxy; never ask for keys, passwords or cookies):
    `curl -sS -m 300 -X POST "https://apis.roblox.com/universes/v1/9590202839/places/82852214034070/versions?versionType=Published" -H "x-api-key: proxy-injected" -H "Content-Type: application/xml" --data-binary @build/DortmundRP.rbxlx`

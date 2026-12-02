@@ -316,6 +316,23 @@ local S: { [string]: { de: string, en: string } } = {
 	apply_decline = { de = "Ablehnen", en = "Decline" },
 	apply_decline_reason = { de = "Ablehnen + Grund", en = "Decline + reason" },
 	event_start_big = { de = "EVENT GESTARTET!", en = "EVENT STARTED!" },
+	-- 🎅 Santa
+	santa_coming = {
+		de = "🎅 HO HO HO! Der Weihnachtsmann fliegt über Dortmund und wirft %d Geschenke ab – schnell hin!",
+		en = "🎅 HO HO HO! Santa is flying over Dortmund and dropping %d presents – go get them!",
+	},
+	santa_gone = {
+		de = "🎅 Der Weihnachtsmann ist weitergeflogen. Frohe Weihnachten!",
+		en = "🎅 Santa has flown on. Merry Christmas!",
+	},
+	santa_opened = { de = "🎁 Geschenk geöffnet: %s", en = "🎁 Present opened: %s" },
+	santa_jackpot = {
+		de = "🌟 %s hat den Hauptgewinn vom Weihnachtsmann: %s!",
+		en = "🌟 %s got Santa's jackpot: %s!",
+	},
+	santa_busy = { de = "Der Weihnachtsmann ist gerade unterwegs.", en = "Santa is already on his way." },
+	aa_santa = { de = "Weihnachtsmann", en = "Santa" },
+	aa_santa_now = { de = "🛷 Jetzt losfliegen lassen", en = "🛷 Send him now" },
 	-- 🔒 Lockdown
 	admin_lockdown = { de = "🔒 Lockdown", en = "🔒 Lockdown" },
 	lockdown_active = { de = "🔒 Das Spiel ist gerade im Lockdown.", en = "🔒 The game is in lockdown right now." },
