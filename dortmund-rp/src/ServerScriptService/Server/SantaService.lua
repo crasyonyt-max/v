@@ -26,6 +26,7 @@ local SantaService = {}
 
 local rng = Random.new()
 local flying = false
+local stopFlight = false -- set by SantaService.Stop: the sleigh leaves at once
 local presents: { [Model]: number } = {} -- present -> disappears at (os.time)
 
 local function on(): boolean
@@ -629,7 +630,8 @@ function SantaService.Fly(): boolean
 		end
 		local nextBlink, nextFirework, nextHo = 0, 2, 1.5
 		local HO = { "HO HO HOOO! 🎅", "HO HO HOOO!!", "🎁 HO HO HOOO! 🎁", "Frohe Weihnachten! HO HO HOOO!" }
-		while travelled < length do
+		stopFlight = false
+		while travelled < length and not stopFlight do
 			local dt = RunService.Heartbeat:Wait()
 			travelled += Santa.SPEED * dt
 			bob += dt
@@ -677,8 +679,18 @@ function SantaService.Fly(): boolean
 		end
 		sleigh:Destroy()
 		flying = false
+		stopFlight = false
 		Remotes.PushAll("Notify", { key = "santa_gone" })
 	end)
+	return true
+end
+
+-- ends the flight right now (the presents that already fell stay); false if not flying
+function SantaService.Stop(): boolean
+	if not flying then
+		return false
+	end
+	stopFlight = true
 	return true
 end
 

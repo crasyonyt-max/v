@@ -574,6 +574,9 @@ local function aaTab(root: ScrollingFrame)
 		Make.Button(Store.T("aa_santa_now"), Color3.fromRGB(190, 20, 30), function()
 			act("aa_santa", {})
 		end, { Parent = santa })
+		Make.Button(Store.T("aa_santa_stop"), T.panel, function()
+			act("aa_santa_stop", {})
+		end, { Parent = santa })
 	end
 
 	local drop = section(root, 5, "📦 " .. Store.T("aa_drop"))

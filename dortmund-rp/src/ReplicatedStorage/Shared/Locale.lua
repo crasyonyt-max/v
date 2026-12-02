@@ -332,6 +332,8 @@ local S: { [string]: { de: string, en: string } } = {
 	},
 	santa_busy = { de = "Der Weihnachtsmann ist gerade unterwegs.", en = "Santa is already on his way." },
 	aa_santa = { de = "Weihnachtsmann", en = "Santa" },
+	aa_santa_stop = { de = "⏹ Flug beenden", en = "⏹ End the flight" },
+	santa_not_flying = { de = "Der Weihnachtsmann fliegt gerade nicht.", en = "Santa isn't flying right now." },
 	aa_santa_now = { de = "🛷 Jetzt losfliegen lassen", en = "🛷 Send him now" },
 	-- 🔒 Lockdown
 	admin_lockdown = { de = "🔒 Lockdown", en = "🔒 Lockdown" },

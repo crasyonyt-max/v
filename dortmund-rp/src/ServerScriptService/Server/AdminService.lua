@@ -85,6 +85,7 @@ local ACTIONS: { [string]: number } = {
 	aa_boost_stop = Roles.SECOND_CO_OWNER,
 	aa_gift = Roles.SECOND_CO_OWNER,
 	aa_santa = Roles.SECOND_CO_OWNER, -- 🎅 send Santa now
+	aa_santa_stop = Roles.SECOND_CO_OWNER, -- 🎅 end his flight
 	aa_drop = Roles.SECOND_CO_OWNER,
 	aa_drop_remove = Roles.SECOND_CO_OWNER,
 	aa_music_play = Roles.SECOND_CO_OWNER,
@@ -565,6 +566,15 @@ handlers.aa_santa = function(actor)
 		return false, "santa_busy"
 	end
 	log(actor, "aa_santa", "", true)
+	return true
+end
+
+handlers.aa_santa_stop = function(actor)
+	local SantaService = require(script.Parent.SantaService) :: any
+	if not SantaService.Stop() then
+		return false, "santa_not_flying"
+	end
+	log(actor, "aa_santa_stop", "", true)
 	return true
 end
 
