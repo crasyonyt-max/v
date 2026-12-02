@@ -74,7 +74,12 @@ Phone.Register({
 							elseif a.status == "declined" then Color3.fromRGB(240, 90, 90)
 							else T.text,
 						T.font,
-						{ Parent = mine }
+						{
+							Size = UDim2.new(1, 0, 0, 0),
+							AutomaticSize = Enum.AutomaticSize.Y,
+							TextYAlignment = Enum.TextYAlignment.Top,
+							Parent = mine,
+						}
 					)
 				end
 			end)

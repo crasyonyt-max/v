@@ -1123,9 +1123,16 @@ local function appsTab(root: ScrollingFrame)
 						elseif a.status == "declined" then Color3.fromRGB(240, 90, 90)
 						else Color3.fromRGB(255, 200, 80),
 					T.font,
-					{ Parent = card }
+					{ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = card }
 				)
-				Make.Label(a.text, 13, T.text, T.font, { TextWrapped = true, Parent = card })
+				-- the whole application: the label grows with the text
+				Make.Label(a.text, 13, T.text, T.font, {
+					TextWrapped = true,
+					TextYAlignment = Enum.TextYAlignment.Top,
+					Size = UDim2.new(1, 0, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					Parent = card,
+				})
 				if a.status == "open" then
 					local reason =
 						Make.TextBox(Store.T("apply_reason_box"), { Size = UDim2.new(1, 0, 0, 34), Parent = card })
