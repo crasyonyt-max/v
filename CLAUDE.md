@@ -34,7 +34,7 @@ German roleplay game on Roblox. Owner talks German, but **reply in English** (th
 - Lockdown (Admin app, owner + Sam only): blocks the world, the phone keeps working.
 
 ## Released (V1.1 Christmas Update, version 145, 1 Dec 2026)
-Advent (calendar, Christmas market behind the Parlament with parking, outfit, flat Christmas tree, surprise gift cars
+Santa flight with presents (released 2 Dec). Advent (calendar, Christmas market behind the Parlament with parking, outfit, flat Christmas tree, surprise gift cars
 on 24/25 Dec for tree owners – keep it a surprise, don't mention them in the game), Codes tab (codes only in
 `CodeService.lua` on the server: HOHOHOO26 house, MERRYCHRISTMASV1.2026, CHRISTMAS.MUSIC2026, IMBLINDEDBYSNOW),
 snow on the map + Streudienst trucks + Streusalz + stuck above 30 cm + black ice, parody phone OS (Two UI 9, youOS,

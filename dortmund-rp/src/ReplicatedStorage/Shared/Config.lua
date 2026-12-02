@@ -87,7 +87,7 @@ Config.PhoneOS = true
 -- furniture stays in its house
 Config.MultiHouse = true
 -- 🎅 Santa flies over the city and drops 20–50 presents (only in the Advent season)
-Config.SantaEvent = "test"
+Config.SantaEvent = true
 -- 🎟️ Codes tab in the Settings app (the codes are only on the server: CodeService)
 Config.Codes = true
 -- crime
