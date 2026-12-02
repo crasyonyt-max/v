@@ -190,7 +190,170 @@ function SantaService.BuildSleigh(): Model
 	t.TextStrokeTransparency = 0.3
 	t.Text = "🎅 HO HO HO!"
 	t.Parent = tag
+
+	-- ✨ crazy effects --------------------------------------------------------------
+	-- a rainbow trail from both runners
+	local rainbow = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 60, 60)),
+		ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 170, 40)),
+		ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 240, 60)),
+		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(60, 220, 90)),
+		ColorSequenceKeypoint.new(0.8, Color3.fromRGB(60, 140, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 80, 255)),
+	})
+	for _, x in { -3.2, 3.2 } do
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(x, -2.4, 6)
+		a0.Parent = body
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(x, -1.2, 6)
+		a1.Parent = body
+		local tr = Instance.new("Trail")
+		tr.Attachment0 = a0
+		tr.Attachment1 = a1
+		tr.Color = rainbow
+		tr.LightEmission = 1
+		tr.Lifetime = 3.5
+		tr.MinLength = 0.5
+		tr.WidthScale = NumberSequence.new(1, 0)
+		tr.Transparency = NumberSequence.new(0.1, 1)
+		tr.FaceCamera = true
+		tr.Parent = body
+	end
+	-- coloured stars and snowflakes around the sleigh
+	local stars = Instance.new("ParticleEmitter")
+	stars.Name = "Stars"
+	stars.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	stars.Color = rainbow
+	stars.LightEmission = 1
+	stars.Size = NumberSequence.new(2.4, 0)
+	stars.Lifetime = NumberRange.new(1, 2)
+	stars.Rate = 60
+	stars.Speed = NumberRange.new(4, 10)
+	stars.SpreadAngle = Vector2.new(180, 180)
+	stars.Rotation = NumberRange.new(0, 360)
+	stars.RotSpeed = NumberRange.new(-200, 200)
+	stars.Parent = trail
+	local snow = Instance.new("ParticleEmitter")
+	snow.Name = "Snow"
+	snow.Color = ColorSequence.new(WHITE)
+	snow.LightEmission = 0.4
+	snow.Size = NumberSequence.new(0.5)
+	snow.Lifetime = NumberRange.new(3, 5)
+	snow.Rate = 50
+	snow.Speed = NumberRange.new(2, 6)
+	snow.Acceleration = Vector3.new(0, -8, 0)
+	snow.SpreadAngle = Vector2.new(60, 60)
+	snow.Parent = trail
+	-- blinking light bulbs along the sleigh (they change colour in flight)
+	for k = 0, 9 do
+		local z = -5.5 + k * 1.2
+		for _, x in { -3.6, 3.6 } do
+			local b =
+				part(m, "Bulb", Vector3.new(0.5, 0.5, 0.5), o * CFrame.new(x, 5.2, z), GOLD, Enum.Material.Neon, BALL)
+			b:SetAttribute("Blink", k)
+		end
+	end
+	-- the speech bubble ("HO HO HOOO!"), shown from time to time
+	local speech = Instance.new("BillboardGui")
+	speech.Name = "Speech"
+	speech.Size = UDim2.fromOffset(300, 80)
+	speech.StudsOffset = Vector3.new(0, 26, 0)
+	speech.AlwaysOnTop = true
+	speech.MaxDistance = 3000
+	speech.Enabled = false
+	speech.Parent = body
+	local bubble = Instance.new("TextLabel")
+	bubble.Name = "Bubble"
+	bubble.AnchorPoint = Vector2.new(0.5, 0.5)
+	bubble.Position = UDim2.fromScale(0.5, 0.5)
+	bubble.Size = UDim2.fromScale(1, 1)
+	bubble.BackgroundColor3 = WHITE
+	bubble.Font = Enum.Font.GothamBlack
+	bubble.TextScaled = true
+	bubble.TextColor3 = RED
+	bubble.Text = "HO HO HOOO! 🎅"
+	bubble.Parent = speech
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.4, 0)
+	corner.Parent = bubble
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0.06, 0)
+	pad.PaddingRight = UDim.new(0.06, 0)
+	pad.PaddingTop = UDim.new(0.12, 0)
+	pad.PaddingBottom = UDim.new(0.12, 0)
+	pad.Parent = bubble
+	local scale = Instance.new("UIScale")
+	scale.Parent = bubble
 	return m
+end
+
+-- 🎆 a firework burst at `pos` in random colours
+local FIREWORK = {
+	Color3.fromRGB(255, 60, 60),
+	Color3.fromRGB(255, 210, 60),
+	Color3.fromRGB(60, 220, 90),
+	Color3.fromRGB(60, 160, 255),
+	Color3.fromRGB(220, 90, 255),
+	Color3.fromRGB(255, 255, 255),
+}
+function SantaService.Firework(pos: Vector3)
+	local holder = Instance.new("Part")
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.CanTouch = false
+	holder.Transparency = 1
+	holder.Size = Vector3.one
+	holder.CFrame = CFrame.new(pos)
+	local c1 = FIREWORK[rng:NextInteger(1, #FIREWORK)]
+	local c2 = FIREWORK[rng:NextInteger(1, #FIREWORK)]
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(c1, c2)
+	e.LightEmission = 1
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 0) })
+	e.Lifetime = NumberRange.new(1.4, 2.2)
+	e.Speed = NumberRange.new(40, 70)
+	e.Drag = 2
+	e.Acceleration = Vector3.new(0, -14, 0)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rate = 0
+	e.Parent = holder
+	local light = Instance.new("PointLight")
+	light.Color = c1
+	light.Range = 90
+	light.Brightness = 8
+	light.Parent = holder
+	holder.Parent = Workspace
+	e:Emit(160)
+	TweenService:Create(light, TweenInfo.new(1.5), { Brightness = 0 }):Play()
+	task.delay(3, function()
+		holder:Destroy()
+	end)
+end
+
+-- a burst + a shock ring where a present lands
+local function landingFx(pos: Vector3)
+	local ring = Instance.new("Part")
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Material = Enum.Material.Neon
+	ring.Color = GOLD
+	ring.Transparency = 0.2
+	ring.Size = Vector3.new(0.2, 2, 2)
+	ring.CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	ring.Parent = Workspace
+	TweenService
+		:Create(ring, TweenInfo.new(0.8, Enum.EasingStyle.Quad), { Size = Vector3.new(0.2, 26, 26), Transparency = 1 })
+		:Play()
+	task.delay(0.9, function()
+		ring:Destroy()
+	end)
+	SantaService.Firework(pos + Vector3.new(0, 4, 0))
 end
 
 -- a present: box + ribbon + bow; pivot = bottom centre
@@ -326,6 +489,7 @@ local function drop(from: Vector3, ground: Vector3)
 			task.wait()
 		end
 		chute:Destroy()
+		landingFx(ground)
 		-- landed: a light beam and the prompt
 		local beam = part(
 			m,
@@ -433,10 +597,18 @@ function SantaService.Fly(): boolean
 
 	local sleigh = SantaService.BuildSleigh()
 	sleigh.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	local rel: { [BasePart]: CFrame } = {}
+	-- one anchored part (the sleigh body) carries everything: the rest is welded to it,
+	-- so only one part moves every frame (smooth, little network traffic)
+	local root = sleigh.PrimaryPart :: BasePart
+	local rootRel = root.CFrame -- built at the origin
 	for _, p in sleigh:GetDescendants() do
-		if p:IsA("BasePart") then
-			rel[p] = p.CFrame -- built at the origin
+		if p:IsA("BasePart") and p ~= root then
+			p.Anchored = false
+			p.Massless = true
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = root
+			w.Part1 = p
+			w.Parent = p
 		end
 	end
 	sleigh.Parent = Workspace
@@ -445,14 +617,56 @@ function SantaService.Fly(): boolean
 	task.spawn(function()
 		local length = (to - from).Magnitude
 		local travelled, bob, nextDrop = 0, 0, 1
+		local body = sleigh.PrimaryPart :: BasePart
+		local speech = body:FindFirstChild("Speech") :: BillboardGui
+		local bubble = speech and speech:FindFirstChild("Bubble") :: TextLabel
+		local bubbleScale = bubble and bubble:FindFirstChildOfClass("UIScale")
+		local bulbs = {}
+		for _, p in sleigh:GetChildren() do
+			if p.Name == "Bulb" and p:IsA("BasePart") then
+				table.insert(bulbs, p)
+			end
+		end
+		local nextBlink, nextFirework, nextHo = 0, 2, 1.5
+		local HO = { "HO HO HOOO! 🎅", "HO HO HOOO!!", "🎁 HO HO HOOO! 🎁", "Frohe Weihnachten! HO HO HOOO!" }
 		while travelled < length do
 			local dt = RunService.Heartbeat:Wait()
 			travelled += Santa.SPEED * dt
 			bob += dt
 			local pos = from + (to - from).Unit * math.min(travelled, length)
 			local cf = CFrame.lookAt(pos, pos + dir) * CFrame.new(0, math.sin(bob * 2) * 1.5, 0)
-			for p, r in rel do
-				p.CFrame = cf * r
+			root.CFrame = cf * rootRel
+			-- ✨ blinking bulbs, fireworks, and Santa shouting from time to time
+			if bob >= nextBlink then
+				nextBlink = bob + 0.25
+				for _, b in bulbs do
+					b.Color =
+						FIREWORK[(math.floor(bob * 4) + (b:GetAttribute("Blink") :: number? or 0)) % #FIREWORK + 1]
+				end
+			end
+			if bob >= nextFirework then
+				nextFirework = bob + rng:NextNumber(1.5, 3.5)
+				SantaService.Firework(
+					pos + Vector3.new(rng:NextNumber(-40, 40), rng:NextNumber(10, 40), rng:NextNumber(-40, 40))
+				)
+			end
+			if speech and bubble and bubbleScale and bob >= nextHo then
+				nextHo = bob + rng:NextNumber(6, 10)
+				bubble.Text = HO[rng:NextInteger(1, #HO)]
+				speech.Enabled = true
+				bubbleScale.Scale = 0.2
+				TweenService
+					:Create(
+						bubbleScale,
+						TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+						{ Scale = 1 }
+					)
+					:Play()
+				task.delay(2.6, function()
+					if speech.Parent then
+						speech.Enabled = false
+					end
+				end)
 			end
 			-- passing a spot: its present drops (and drifts to it on the way down)
 			local along = (pos - center):Dot(dir)

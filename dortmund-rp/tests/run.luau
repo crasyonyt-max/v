@@ -153,6 +153,7 @@ env = {
 	NumberSequence = roblox.NumberSequence,
 	NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 	ColorSequence = roblox.ColorSequence,
+	ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 	NumberRange = roblox.NumberRange,
 	Random = {
 		new = function(seed)
@@ -1433,7 +1434,7 @@ test("real city + map", function()
 		local deer, nose = 0, false
 		for _, p in sleigh:GetDescendants() do
 			if p:IsA("BasePart") then
-				assert(p.Anchored and not p.CanCollide, p.Name .. ": flies without physics, blocks nobody")
+				assert(not p.CanCollide, p.Name .. ": blocks nobody")
 				if p.Name == "Deer" then
 					deer += 1
 				elseif p.Name == "Nose" then
@@ -1442,6 +1443,20 @@ test("real city + map", function()
 			end
 		end
 		eq(deer, 5, "4 reindeer + Rudolph")
+		-- ✨ effects: rainbow trails, stars, blinking bulbs, the HO HO HOOO bubble
+		local body = sleigh.PrimaryPart
+		local trails = 0
+		for _, d in body:GetChildren() do
+			if d:IsA("Trail") then
+				trails += 1
+			end
+		end
+		eq(trails, 2, "rainbow trails from both runners")
+		local speech = body:FindFirstChild("Speech")
+		assert(speech and speech:FindFirstChild("Bubble"), "the speech bubble")
+		local src = fs.readFile("src/ServerScriptService/Server/SantaService.lua")
+		assert(string.find(src, '"HO HO HOOO! 🎅"', 1, true), "he shouts HO HO HOOO")
+		assert(string.find(src, "SantaService.Firework(", 1, true), "fireworks")
 		assert(nose, "Rudolph's red nose")
 		local present = Svc.BuildPresent()
 		assert(present.PrimaryPart and present.PrimaryPart.Name == "Box", "a present box")
